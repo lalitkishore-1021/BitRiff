@@ -36,6 +36,31 @@ function formatPhoneModel(rawModel, ua) {
   return m;
 }
 
+function isGenericDevice(device) {
+  return !device || /^(Android Phone|Android Tablet|Desktop|Unknown Device)$/i.test(String(device).trim());
+}
+
+function pickBetterDevice(existingDevice, incomingDevice, ua) {
+  const curRaw = String(existingDevice || '').trim();
+  const incRaw = String(incomingDevice || '').trim();
+  const cur = formatPhoneModel(curRaw, ua) || curRaw;
+  const inc = formatPhoneModel(incRaw, ua) || incRaw;
+  if (!inc) return cur;
+  if (!cur) return inc;
+  if (!isGenericDevice(cur) && isGenericDevice(inc)) return cur;
+  return inc;
+}
+
+function pickBetterOs(existingOs, incomingOs) {
+  const cur = String(existingOs || '').trim();
+  const inc = String(incomingOs || '').trim();
+  if (!inc || /^Android 0$/i.test(inc)) return cur;
+  if (!cur || /^Android 0$/i.test(cur)) return inc;
+  if (/^Android\s+\d/i.test(cur) && /^Android$/i.test(inc)) return cur;
+  if (/^Windows\s+11$/i.test(cur) && /^Windows\s+10\/11$/i.test(inc)) return cur;
+  return inc;
+}
+
 function parseUserAgent(ua) {
   const s = ua || '';
   let os = 'Unknown OS';
@@ -140,6 +165,7 @@ export class SiteAnalytics extends DurableObject {
           download_count INTEGER NOT NULL DEFAULT 0
         );
         CREATE UNIQUE INDEX IF NOT EXISTS idx_visits_session ON visits(session_id);
+        CREATE INDEX IF NOT EXISTS idx_visits_visitor ON visits(visitor_id);
         CREATE INDEX IF NOT EXISTS idx_visits_last_seen ON visits(last_seen_at DESC);
       `);
       try {
@@ -147,7 +173,127 @@ export class SiteAnalytics extends DurableObject {
       } catch {
         // Column already exists on fresh tables
       }
+      this.mergeDuplicateVisitors();
     });
+  }
+
+  mergeDuplicateVisitors() {
+    const sql = this.ctx.storage.sql;
+    const rows = [...sql.exec('SELECT * FROM visits ORDER BY last_seen_at DESC, id DESC')];
+    if (!rows.length) return;
+
+    const groups = new Map();
+    for (const row of rows) {
+      const vid = String(row.visitor_id || '').trim();
+      const key = vid
+        ? `v:${vid}`
+        : (row.ip
+          ? `f:${row.ip}|${row.device}|${row.browser}|${row.screen}`
+          : `s:${row.session_id}`);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    }
+
+    for (const group of groups.values()) {
+      const keeper = group[0];
+      const oldestFirst = [...group].reverse();
+
+      let firstSeen = keeper.first_seen_at || keeper.last_seen_at;
+      let totalViews = 0;
+      let anyDownloaded = false;
+      let earliestDlAt = '';
+      let bestDlFile = '';
+      let bestName = '';
+      let bestIp = '';
+      let bestCountry = '';
+      let bestCity = '';
+      let bestRegion = '';
+      let bestIsp = '';
+      let bestTz = '';
+      let bestDevice = '';
+      let bestOs = '';
+      let bestBrowser = '';
+      let bestScreen = '';
+      let bestReferrer = '';
+
+      for (const r of oldestFirst) {
+        if (r.first_seen_at && (!firstSeen || r.first_seen_at < firstSeen)) firstSeen = r.first_seen_at;
+        totalViews += Math.max(1, Number(r.page_views || 1));
+        if (Number(r.downloaded) === 1) {
+          anyDownloaded = true;
+          if (r.downloaded_at && (!earliestDlAt || r.downloaded_at < earliestDlAt)) earliestDlAt = r.downloaded_at;
+          if (r.download_file) bestDlFile = r.download_file;
+        }
+        bestDevice = pickBetterDevice(bestDevice, r.device, r.user_agent);
+        bestOs = pickBetterOs(bestOs, r.os);
+      }
+
+      for (const r of group) {
+        if (!bestName && r.listener_name) bestName = r.listener_name;
+        if (!bestIp && r.ip) bestIp = r.ip;
+        if (!bestCountry && r.country) bestCountry = r.country;
+        if (!bestCity && r.city) bestCity = r.city;
+        if (!bestRegion && r.region) bestRegion = r.region;
+        if (!bestIsp && r.isp) bestIsp = r.isp;
+        if (!bestTz && r.timezone) bestTz = r.timezone;
+        if (!bestBrowser && r.browser) bestBrowser = r.browser;
+        if (!bestScreen && r.screen) bestScreen = r.screen;
+        if (!bestReferrer && r.referrer) bestReferrer = r.referrer;
+      }
+
+      const needsUpdate =
+        group.length > 1 ||
+        bestDevice !== keeper.device ||
+        bestOs !== keeper.os ||
+        (anyDownloaded && Number(keeper.downloaded) !== 1);
+
+      if (needsUpdate) {
+        sql.exec(
+          `UPDATE visits
+           SET listener_name = ?,
+               ip = ?,
+               country = ?,
+               city = ?,
+               region = ?,
+               isp = ?,
+               timezone = ?,
+               device = ?,
+               os = ?,
+               browser = ?,
+               screen = ?,
+               referrer = ?,
+               first_seen_at = ?,
+               page_views = ?,
+               downloaded = ?,
+               downloaded_at = ?,
+               download_file = ?,
+               download_count = ?
+           WHERE id = ?`,
+          bestName,
+          bestIp,
+          bestCountry,
+          bestCity,
+          bestRegion,
+          bestIsp,
+          bestTz,
+          bestDevice,
+          bestOs,
+          bestBrowser,
+          bestScreen,
+          bestReferrer,
+          firstSeen,
+          totalViews,
+          anyDownloaded ? 1 : 0,
+          anyDownloaded ? earliestDlAt : '',
+          anyDownloaded ? bestDlFile : '',
+          anyDownloaded ? 1 : 0,
+          keeper.id
+        );
+        for (let i = 1; i < group.length; i++) {
+          sql.exec('DELETE FROM visits WHERE id = ?', group[i].id);
+        }
+      }
+    }
   }
 
   async fetch(request) {
@@ -178,9 +324,29 @@ export class SiteAnalytics extends DurableObject {
       const eventType = rawEvent === 'download' ? 'download' : rawEvent === 'name' ? 'name' : 'visit';
       const downloadFile = String(p.downloadFile || 'BitRiff-v1.16.apk').slice(0, 140);
 
-      const existing = [...sql.exec('SELECT id FROM visits WHERE session_id = ? LIMIT 1', sessionId)];
+      let existing = null;
+      if (visitorId) {
+        existing = [...sql.exec(
+          'SELECT * FROM visits WHERE visitor_id = ? ORDER BY downloaded DESC, last_seen_at DESC, id DESC LIMIT 1',
+          visitorId
+        )][0] || null;
+      }
+      if (!existing && sessionId) {
+        existing = [...sql.exec('SELECT * FROM visits WHERE session_id = ? LIMIT 1', sessionId)][0] || null;
+      }
+      if (!existing && !visitorId && ip) {
+        existing = [...sql.exec(
+          `SELECT * FROM visits
+           WHERE visitor_id = '' AND ip = ? AND device = ? AND browser = ? AND screen = ?
+           ORDER BY downloaded DESC, last_seen_at DESC, id DESC LIMIT 1`,
+          ip,
+          device,
+          browser,
+          screen
+        )][0] || null;
+      }
 
-      if (!existing.length) {
+      if (!existing) {
         sql.exec(
           `INSERT INTO visits (
             session_id, visitor_id, listener_name, ip, country, city, region, isp, timezone,
@@ -212,97 +378,92 @@ export class SiteAnalytics extends DurableObject {
           eventType === 'download' ? downloadFile : '',
           eventType === 'download' ? 1 : 0
         );
-      } else if (eventType === 'download') {
-        sql.exec(
-          `UPDATE visits
-           SET last_seen_at = ?,
-               listener_name = CASE WHEN ? != '' THEN ? ELSE listener_name END,
-               device = CASE WHEN ? != '' THEN ? ELSE device END,
-               os = CASE WHEN ? != '' THEN ? ELSE os END,
-               browser = CASE WHEN ? != '' THEN ? ELSE browser END,
-               downloaded = 1,
-               downloaded_at = CASE WHEN downloaded_at = '' THEN ? ELSE downloaded_at END,
-               download_file = ?,
-               download_count = download_count + 1
-           WHERE session_id = ?`,
-          now,
-          listenerName,
-          listenerName,
-          device,
-          device,
-          os,
-          os,
-          browser,
-          browser,
-          now,
-          downloadFile,
-          sessionId
-        );
-      } else if (eventType === 'name') {
-        sql.exec(
-          `UPDATE visits
-           SET last_seen_at = ?,
-               listener_name = CASE WHEN ? != '' THEN ? ELSE listener_name END,
-               device = CASE WHEN ? != '' THEN ? ELSE device END,
-               os = CASE WHEN ? != '' THEN ? ELSE os END,
-               browser = CASE WHEN ? != '' THEN ? ELSE browser END
-           WHERE session_id = ?`,
-          now,
-          listenerName,
-          listenerName,
-          device,
-          device,
-          os,
-          os,
-          browser,
-          browser,
-          sessionId
-        );
-      } else {
-        sql.exec(
-          `UPDATE visits
-           SET last_seen_at = ?,
-               page_views = page_views + 1,
-               listener_name = CASE WHEN ? != '' THEN ? ELSE listener_name END,
-               device = CASE WHEN ? != '' THEN ? ELSE device END,
-               os = CASE WHEN ? != '' THEN ? ELSE os END,
-               browser = CASE WHEN ? != '' THEN ? ELSE browser END,
-               screen = CASE WHEN ? != '' THEN ? ELSE screen END,
-               page_path = ?
-           WHERE session_id = ?`,
-          now,
-          listenerName,
-          listenerName,
-          device,
-          device,
-          os,
-          os,
-          browser,
-          browser,
-          screen,
-          screen,
-          pagePath,
-          sessionId
-        );
+        sql.exec('DELETE FROM visits WHERE id NOT IN (SELECT id FROM visits ORDER BY id DESC LIMIT 5000)');
+        return Response.json({
+          ok: true,
+          sessionId,
+          visitorId,
+          event: eventType,
+          downloaded: eventType === 'download',
+          timestamp: now,
+        });
       }
 
-      if (listenerName && visitorId) {
-        sql.exec(
-          `UPDATE visits SET listener_name = ? WHERE visitor_id = ? AND listener_name = ''`,
-          listenerName,
-          visitorId
-        );
-      }
+      const wasDownloaded = Number(existing.downloaded) === 1;
+      const nextDownloaded = (wasDownloaded || eventType === 'download') ? 1 : 0;
+      const nextDownloadedAt = existing.downloaded_at || (eventType === 'download' ? now : '');
+      const nextDownloadFile = existing.download_file || (eventType === 'download' ? downloadFile : '');
+      const nextDownloadCount = wasDownloaded
+        ? Number(existing.download_count || 1)
+        : (eventType === 'download' ? 1 : Number(existing.download_count || 0));
+      const nextPageViews = Number(existing.page_views || 1) + (eventType === 'visit' ? 1 : 0);
+
+      sql.exec(
+        `UPDATE visits
+         SET visitor_id = ?,
+             listener_name = ?,
+             ip = ?,
+             country = ?,
+             city = ?,
+             region = ?,
+             isp = ?,
+             timezone = ?,
+             device = ?,
+             os = ?,
+             browser = ?,
+             screen = ?,
+             referrer = ?,
+             page_path = ?,
+             host = ?,
+             user_agent = ?,
+             last_seen_at = ?,
+             page_views = ?,
+             downloaded = ?,
+             downloaded_at = ?,
+             download_file = ?,
+             download_count = ?
+         WHERE id = ?`,
+        existing.visitor_id || visitorId,
+        listenerName || existing.listener_name || '',
+        ip || existing.ip || '',
+        country || existing.country || '',
+        city || existing.city || '',
+        region || existing.region || '',
+        isp || existing.isp || '',
+        timezone || existing.timezone || '',
+        pickBetterDevice(existing.device, device, userAgent || existing.user_agent),
+        pickBetterOs(existing.os, os),
+        browser || existing.browser || '',
+        screen || existing.screen || '',
+        existing.referrer || referrer || '',
+        pagePath || existing.page_path || '/',
+        host || existing.host || '',
+        userAgent || existing.user_agent || '',
+        now,
+        nextPageViews,
+        nextDownloaded,
+        nextDownloadedAt,
+        nextDownloadFile,
+        nextDownloadCount,
+        existing.id
+      );
 
       sql.exec('DELETE FROM visits WHERE id NOT IN (SELECT id FROM visits ORDER BY id DESC LIMIT 5000)');
-      return Response.json({ ok: true, sessionId, event: eventType, timestamp: now });
+      return Response.json({
+        ok: true,
+        sessionId: existing.session_id,
+        visitorId: existing.visitor_id || visitorId,
+        event: eventType,
+        downloaded: nextDownloaded === 1,
+        timestamp: now,
+      });
     }
 
     if (request.method === 'GET' && url.pathname === '/stats') {
       const totals = [...sql.exec(`
         SELECT
           COUNT(*) AS totalVisits,
-          COUNT(DISTINCT CASE WHEN visitor_id != '' THEN visitor_id ELSE ip || '|' || device END) AS uniqueVisitors,
+          COUNT(*) AS uniqueVisitors,
           COALESCE(SUM(CASE WHEN downloaded = 1 THEN 1 ELSE 0 END), 0) AS totalDownloads,
           COALESCE(SUM(page_views), 0) AS totalPageViews
         FROM visits
@@ -311,11 +472,10 @@ export class SiteAnalytics extends DurableObject {
       const todayPrefix = new Date().toISOString().slice(0, 10) + '%';
       const todayRow = [...sql.exec(`
         SELECT
-          COUNT(*) AS todayVisits,
-          COALESCE(SUM(CASE WHEN downloaded = 1 THEN 1 ELSE 0 END), 0) AS todayDownloads
+          COUNT(CASE WHEN last_seen_at LIKE ? THEN 1 END) AS todayVisits,
+          COALESCE(SUM(CASE WHEN downloaded = 1 AND downloaded_at LIKE ? THEN 1 ELSE 0 END), 0) AS todayDownloads
         FROM visits
-        WHERE first_seen_at LIKE ?
-      `, todayPrefix)][0] || { todayVisits: 0, todayDownloads: 0 };
+      `, todayPrefix, todayPrefix)][0] || { todayVisits: 0, todayDownloads: 0 };
 
       const rows = [...sql.exec(`
         SELECT

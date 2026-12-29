@@ -2124,12 +2124,28 @@
         ? ''
         : (location.hostname.endsWith('github.io') ? 'https://bit.rifff.workers.dev/api/site-track' : '/api/site-track');
 
+      function readSiteCookie(name) {
+        try {
+          const hit = document.cookie.split('; ').find((r) => r.startsWith(name + '='));
+          return hit ? decodeURIComponent(hit.slice(name.length + 1)) : '';
+        } catch { return ''; }
+      }
+
+      function writeSiteCookie(name, val) {
+        try {
+          const sec = location.protocol === 'https:' ? '; Secure' : '';
+          document.cookie = `${name}=${encodeURIComponent(val)}; Max-Age=31536000; Path=/; SameSite=Lax${sec}`;
+        } catch {}
+      }
+
       const siteVisitorId = (() => {
         try {
-          let id = localStorage.getItem('bitriff:vid');
-          if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)); localStorage.setItem('bitriff:vid', id); }
+          let id = localStorage.getItem('bitriff:vid') || readSiteCookie('bitriff_vid');
+          if (!id) id = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
+          localStorage.setItem('bitriff:vid', id);
+          writeSiteCookie('bitriff_vid', id);
           return id;
-        } catch { return ''; }
+        } catch { return readSiteCookie('bitriff_vid') || ''; }
       })();
 
       const siteSessionId = (() => {
@@ -2205,14 +2221,16 @@
       }
 
       const savedListenerName = (() => {
-        try { return localStorage.getItem('bitriff:visitor_name') || ''; } catch { return ''; }
+        try { return localStorage.getItem('bitriff:visitor_name') || readSiteCookie('bitriff_vname') || ''; } catch { return readSiteCookie('bitriff_vname') || ''; }
       })();
 
       function sendSiteTrack(eventType, extra) {
         if (!trackEndpoint) return;
         let tz = '';
         try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
-        const storedName = (() => { try { return localStorage.getItem('bitriff:visitor_name') || ''; } catch { return savedListenerName; } })();
+        const storedName = (() => {
+          try { return localStorage.getItem('bitriff:visitor_name') || readSiteCookie('bitriff_vname') || ''; } catch { return savedListenerName; }
+        })();
         const body = JSON.stringify({
           event: eventType,
           visitorId: siteVisitorId,
@@ -2249,6 +2267,7 @@
           const name = (dlInput.value || '').trim();
           if (!name) return;
           try { localStorage.setItem('bitriff:visitor_name', name); } catch {}
+          writeSiteCookie('bitriff_vname', name);
           dlModal.hidden = true;
           sendSiteTrack('name', { listenerName: name });
           say(`Welcome, ${name}! Enjoy BitRiff.`);

@@ -328,9 +328,9 @@
 
     <div class="cards">
       <div class="card">
-        <div class="card-label">Total Visits</div>
+        <div class="card-label">Total Visitors</div>
         <div class="card-val" id="m-visits">0</div>
-        <div class="card-sub" id="m-unique">0 unique visitors</div>
+        <div class="card-sub" id="m-unique">0 total page views</div>
       </div>
       <div class="card is-dl">
         <div class="card-label">Downloaded APK</div>
@@ -340,7 +340,7 @@
       <div class="card">
         <div class="card-label">Visited Only (No Download)</div>
         <div class="card-val" id="m-nodl">0</div>
-        <div class="card-sub" id="m-views">0 total page views</div>
+        <div class="card-sub" id="m-views">Never downloaded APK</div>
       </div>
       <div class="card">
         <div class="card-label">Today (UTC)</div>
@@ -432,7 +432,7 @@
         const filtered = allVisits.filter((v) => {
           if (activeFilter === 'downloaded' && !v.downloaded) return false;
           if (activeFilter === 'not_downloaded' && v.downloaded) return false;
-          if (activeFilter === 'today' && !String(v.first_seen_at || '').startsWith(todayStr)) return false;
+          if (activeFilter === 'today' && !String(v.last_seen_at || v.first_seen_at || '').startsWith(todayStr)) return false;
           if (!q) return true;
           const hay = [v.listener_name, v.ip, v.country, v.city, v.region, v.isp, v.device, v.os, v.browser, v.referrer, v.download_file, v.visitor_id].join(' ').toLowerCase();
           return hay.includes(q);
@@ -473,7 +473,7 @@
               </td>
               <td>
                 ${dl
-                  ? `<span class="pill pill-yes">Downloaded</span><span class="sub mono">${esc(v.download_file || 'BitRiff APK')}${dlDt ? ` · ${esc(dlDt.timePart)}` : ''}</span>`
+                  ? `<span class="pill pill-yes">Downloaded</span><span class="sub mono">${esc(v.download_file || 'BitRiff APK')}${dlDt ? ` · ${esc(dlDt.timePart)}` : ''}</span><span class="sub">${v.page_views || 1} view(s)</span>`
                   : `<span class="pill pill-no">Not downloaded</span><span class="sub">${v.page_views || 1} view(s)</span>`
                 }
               </td>
@@ -504,13 +504,14 @@
           const data = await res.json();
           if (!data || !data.ok) return;
           const s = data.summary || {};
-          document.getElementById('m-visits').textContent = String(s.totalVisits || 0);
-          document.getElementById('m-unique').textContent = `${s.uniqueVisitors || 0} unique visitors`;
+          document.getElementById('m-visits').textContent = String(s.uniqueVisitors || s.totalVisits || 0);
+          document.getElementById('m-unique').textContent = `${s.totalPageViews || 0} total page opens`;
           document.getElementById('m-downloads').textContent = String(s.totalDownloads || 0);
-          const pct = s.totalVisits ? ((s.totalDownloads / s.totalVisits) * 100).toFixed(1) : '0';
+          const denom = s.uniqueVisitors || s.totalVisits || 0;
+          const pct = denom ? ((s.totalDownloads / denom) * 100).toFixed(1) : '0';
           document.getElementById('m-rate').textContent = `${pct}% download rate`;
           document.getElementById('m-nodl').textContent = String(s.notDownloaded || 0);
-          document.getElementById('m-views').textContent = `${s.totalPageViews || 0} total page views`;
+          document.getElementById('m-views').textContent = 'Unique users without APK';
           document.getElementById('m-today').textContent = String(s.todayVisits || 0);
           document.getElementById('m-today-dl').textContent = `${s.todayDownloads || 0} downloads today`;
           document.getElementById('last-sync').textContent = `Updated ${new Date().toLocaleTimeString()}`;
