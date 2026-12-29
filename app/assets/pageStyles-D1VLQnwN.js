@@ -1,0 +1,1 @@
+var e=`mx-(--body-gutter) mt-[34px] px-3 pb-10 type-body-tall text-secondary`,t=`mx-(--body-gutter) mt-4 mb-10 grid grid-cols-3 gap-x-3 gap-y-5 data-wide:grid-cols-2 data-wide:gap-x-3`,n=`pt-7`;export{t as n,n as r,e as t};

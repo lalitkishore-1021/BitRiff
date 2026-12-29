@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://lalitkishore-1021.github.io/BitRiff/">
-  <img src="website-assets/og-bitriff.jpg" alt="BitRiff for Android 5-screen showcase" width="100%">
+  <img src="website-assets/og-bitriff.jpg" alt="BitRiff for Android — Music Player & Muted Music Videos" width="100%">
 </a>
 
 <br>
@@ -29,30 +29,7 @@
 ## Interface Preview
 
 <div align="center">
-<table>
-  <tr>
-    <td align="center" width="20%">
-      <img src="website-assets/screens/player.jpg" alt="BitRiff Player playing Never Left by Shubh" width="160"><br>
-      <sub><b>Full Player</b><br><i>Never Left</i> &middot; Synced Lyrics</sub>
-    </td>
-    <td align="center" width="20%">
-      <img src="website-assets/screens/home.jpg" alt="BitRiff Android Home screen" width="160"><br>
-      <sub><b>Home</b><br>Top Picks, Recents &amp; Moods</sub>
-    </td>
-    <td align="center" width="20%">
-      <img src="website-assets/screens/playlists.jpg" alt="BitRiff Playlist detail screen" width="160"><br>
-      <sub><b>Playlists</b><br>Custom Mixes &amp; Suggestions</sub>
-    </td>
-    <td align="center" width="20%">
-      <img src="website-assets/screens/search.jpg" alt="BitRiff Search screen" width="160"><br>
-      <sub><b>Search</b><br>Catalog, Library &amp; Addons</sub>
-    </td>
-    <td align="center" width="20%">
-      <img src="website-assets/screens/library.jpg" alt="BitRiff Library and listening stats" width="160"><br>
-      <sub><b>Library</b><br>Stats, Downloads &amp; Local Audio</sub>
-    </td>
-  </tr>
-</table>
+  <img src="website-assets/interface-preview.jpg" alt="BitRiff Interface Preview" width="100%">
 </div>
 
 ---
