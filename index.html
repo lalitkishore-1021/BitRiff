@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BitRiff — Official Music Player App for Android (Download APK v1.16)</title>
-  <meta name="description" content="Download BitRiff for Android (official APK v1.16). A calm, dark OLED music app with automatic muted music videos, synced lyrics, custom playlists, offline downloads, and local audio.">
+  <meta name="description" content="Download BitRiff for Android (APK v1.16). Stream music with muted background music videos, live synced lyrics, custom playlists, offline downloads, and local audio.">
   <meta name="keywords" content="BitRiff, BitRiff app, BitRiff for Android, BitRiff APK, BitRiff download, BitRiff music player, dark music app Android, muted music video player">
   <meta name="author" content="BitRiff">
   <meta name="application-name" content="BitRiff">
@@ -24,11 +24,11 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:url" content="https://lalitkishore-1021.github.io/BitRiff/">
   <meta property="og:title" content="BitRiff for Android — Music, Muted Videos &amp; Synced Lyrics">
-  <meta property="og:description" content="Stream songs in a dark OLED Android app with automatic muted music videos, playlists, synced lyrics, and offline downloads. Download the official BitRiff APK.">
+  <meta property="og:description" content="Play your favorite tracks with muted music videos, playlists, synced lyrics, and offline downloads on Android. Grab the official BitRiff APK.">
   <meta property="og:image" content="https://lalitkishore-1021.github.io/BitRiff/website-assets/og-bitriff.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="BitRiff for Android showing Never Left in the full player and BitRiff Home">
+  <meta property="og:image:alt" content="BitRiff for Android 5-screen app showcase with Never Left playing in the center phone">
 
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image">
@@ -59,7 +59,7 @@
         "url": "https://lalitkishore-1021.github.io/BitRiff/",
         "downloadUrl": "https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.16.apk",
         "releaseNotes": "https://github.com/lalitkishore-1021/BitRiff/releases/tag/v1.16",
-        "description": "BitRiff is a calm, dark Android music player with automatic muted music videos, synced lyrics, playlists, smart search, offline downloads, and built-in GitHub updates.",
+        "description": "BitRiff is a dark Android music player with muted background music videos, synced lyrics, playlists, search, offline downloads, and in-app updates.",
         "image": "https://lalitkishore-1021.github.io/BitRiff/website-assets/icon-512.png",
         "screenshot": [
           "https://lalitkishore-1021.github.io/BitRiff/website-assets/screens/player.jpg",
@@ -1600,10 +1600,31 @@
        Responsive Breakpoints
        ========================================================================== */
     @media (max-width: 860px) {
-      .hero {
-        grid-template-columns: 1fr;
-        gap: 42px;
+      body > .wrap {
+        display: flex;
+        flex-direction: column;
+      }
+
+      body > .wrap > .site-nav { order: 1; width: 100%; }
+      body > .wrap > .hero { display: contents; }
+      body > .wrap > .hero > .hero-copy {
+        order: 2;
+        width: 100%;
+        padding-top: clamp(32px, 6vw, 48px);
+        align-items: center;
         text-align: center;
+      }
+      body > .wrap > .string-section { order: 3; width: 100%; margin-top: 24px; }
+      body > .wrap > .wheel-section {
+        order: 4;
+        width: 100%;
+        min-width: 0;
+        padding: 32px 0 18px;
+      }
+      body > .wrap > .hero > .deck {
+        order: 5;
+        width: 100%;
+        padding: 8px 0 42px;
       }
 
       .hero-copy { align-items: center; }
@@ -1639,11 +1660,7 @@
 .wheel-track{display:grid;justify-items:center}.wheel-item{grid-area:1/1;will-change:transform}
 .wheel-item .phone-hardware{width:min(262px,60vw)}.wheel img{pointer-events:none}
 .wheel-item .phone-viewport::after{content:"";position:absolute;inset:0;background:#0a0405;opacity:var(--dim,0);z-index:30;pointer-events:none}
-.wheel-caption{min-height:128px;padding:0 16px}.wheel-caption h3{font-size:clamp(20px,3vw,28px);line-height:1.25}
-.wheel-nav{display:flex;justify-content:center;align-items:center;gap:18px}
-.wheel-nav>button{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:none;color:var(--cream);font-size:18px;cursor:pointer}
-#wheel-dots{display:flex;gap:2px}#wheel-dots button{width:22px;height:22px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
-#wheel-dots button::before{content:"";width:8px;height:8px;border-radius:8px;background:#fff1dc44;transition:.3s}#wheel-dots button[aria-current=true]::before{background:var(--crimson);width:20px}
+.wheel-caption{min-height:92px;padding:0 16px}.wheel-caption h3{font-size:clamp(20px,3vw,28px);line-height:1.25}
 
 .deck{display:grid;justify-items:center;gap:18px}.deck p{color:var(--muted);font-size:14px}
 .deck-btn{position:relative;width:min(430px,84vw);aspect-ratio:1;border:0;background:none;padding:0;cursor:pointer;border-radius:50%;-webkit-tap-highlight-color:transparent}
@@ -1703,7 +1720,7 @@
         <h1 id="hero-title">Press play on your <em>kind of day.</em></h1>
 
         <p class="hero-sub">
-          BitRiff keeps your songs, playlists, muted music videos, synced lyrics, and late-night repeats in one calm, dark Android app. Download the official APK right here—no store bloat, no clutter.
+          Play your favorite tracks, watch muted music videos behind them, and follow live synced lyrics in a fast dark player for Android.
         </p>
 
         <div class="hero-cta-wrap">
@@ -1746,14 +1763,13 @@
     <main class="wheel-section" id="screens">
 <div class="wheel-head"><h2>Take a look around</h2><p>Drag or swipe sideways, or tap a phone.</p></div>
 <div class="wheel" id="wheel" tabindex="0" role="region" aria-roledescription="carousel" aria-label="App screens"><div class="wheel-track">
-<div class="wheel-item is-center-active" data-key="player" data-title="Everything for the song, on one screen" data-text="Artwork, synced lyrics and controls, all in one place."><div class="phone-hardware"><div class="phone-viewport has-real-screen"><div class="phone-camera" aria-hidden="true"></div><div class="phone-glare" aria-hidden="true"></div><div class="screen-media-wrap" data-screen-slot="player"><img class="custom-screen-img" src="website-assets/screens/player.jpg" alt="BitRiff Android full-screen player playing Never Left by Shubh with synced lyrics" width="899" height="2000" draggable="false" decoding="async"></div><div class="player-hotspots" id="player-hotspots" aria-label="Interactive Never Left player controls"><button type="button" class="ph-btn ph-star" id="ph-star" aria-label="Like Never Left" aria-pressed="false"></button><div class="ph-scrub" id="ph-scrub" role="slider" aria-label="Seek Never Left" aria-valuemin="0" aria-valuemax="204" aria-valuenow="59"><div class="ph-scrub-bar"><div class="ph-scrub-fill" id="ph-scrub-fill"></div></div></div><button type="button" class="ph-btn ph-prev" id="ph-prev" aria-label="Previous track"></button><button type="button" class="ph-btn ph-play" id="ph-play" aria-label="Play Never Left" aria-pressed="false"><svg id="ph-play-svg" width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"></svg></button><button type="button" class="ph-btn ph-next" id="ph-next" aria-label="Next track"></button><button type="button" class="ph-btn ph-lyrics" id="ph-lyrics" aria-label="Show synced lyrics"></button><button type="button" class="ph-btn ph-cast" id="ph-cast" aria-label="Audio output"></button><button type="button" class="ph-btn ph-queue" id="ph-queue" aria-label="Up Next queue"></button></div></div></div></div>
+<div class="wheel-item is-center-active" data-key="player" data-title="Control the real player right here" data-text="This isn’t just a screenshot. Tap play, pause, scrub the bar, check lyrics, or open the queue directly inside the phone."><div class="phone-hardware"><div class="phone-viewport has-real-screen"><div class="phone-camera" aria-hidden="true"></div><div class="phone-glare" aria-hidden="true"></div><div class="screen-media-wrap" data-screen-slot="player"><img class="custom-screen-img" src="website-assets/screens/player.jpg" alt="BitRiff Android full-screen player playing Never Left by Shubh with synced lyrics" width="899" height="2000" draggable="false" decoding="async"></div><div class="player-hotspots" id="player-hotspots" aria-label="Interactive Never Left player controls"><button type="button" class="ph-btn ph-star" id="ph-star" aria-label="Like Never Left" aria-pressed="false"></button><div class="ph-scrub" id="ph-scrub" role="slider" aria-label="Seek Never Left" aria-valuemin="0" aria-valuemax="204" aria-valuenow="59"><div class="ph-scrub-bar"><div class="ph-scrub-fill" id="ph-scrub-fill"></div></div></div><button type="button" class="ph-btn ph-prev" id="ph-prev" aria-label="Previous track"></button><button type="button" class="ph-btn ph-play" id="ph-play" aria-label="Play Never Left" aria-pressed="false"><svg id="ph-play-svg" width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"></svg></button><button type="button" class="ph-btn ph-next" id="ph-next" aria-label="Next track"></button><button type="button" class="ph-btn ph-lyrics" id="ph-lyrics" aria-label="Show synced lyrics"></button><button type="button" class="ph-btn ph-cast" id="ph-cast" aria-label="Audio output"></button><button type="button" class="ph-btn ph-queue" id="ph-queue" aria-label="Up Next queue"></button></div></div></div></div>
 <div class="wheel-item" data-key="home" data-title="It opens where you left off" data-text="Fresh picks up top, your recent songs right below, and the last track waiting at the bottom."><div class="phone-hardware"><div class="phone-viewport has-real-screen"><div class="phone-camera" aria-hidden="true"></div><div class="phone-glare" aria-hidden="true"></div><div class="screen-media-wrap" data-screen-slot="home"><img class="custom-screen-img" src="website-assets/screens/home.jpg" alt="BitRiff Android home screen with Top Picks for You, Recents, Mood filters, and MiniPlayer" width="899" height="2000" draggable="false" decoding="async"></div></div></div></div>
 <div class="wheel-item" data-key="playlists" data-title="Your mixes, your order" data-text="Put a playlist together, hit play or shuffle, and pull in a few suggestions."><div class="phone-hardware"><div class="phone-viewport has-real-screen"><div class="phone-camera" aria-hidden="true"></div><div class="phone-glare" aria-hidden="true"></div><div class="screen-media-wrap" data-screen-slot="playlists"><img class="custom-screen-img" src="website-assets/screens/playlists.jpg" alt="BitRiff Android playlist view showing vi playlist tracks including Never Left and Moves" width="899" height="2000" draggable="false" decoding="async"></div></div></div></div>
 <div class="wheel-item" data-key="search" data-title="Half a line is enough to start" data-text="Search artists, songs or lyrics, and jump back to anything you looked up before."><div class="phone-hardware"><div class="phone-viewport has-real-screen"><div class="phone-camera" aria-hidden="true"></div><div class="phone-glare" aria-hidden="true"></div><div class="screen-media-wrap" data-screen-slot="search"><img class="custom-screen-img" src="website-assets/screens/search.jpg" alt="BitRiff Android search screen for artists, songs, lyrics, and recent searches" width="899" height="2000" draggable="false" decoding="async"></div></div></div></div>
 <div class="wheel-item" data-key="library" data-title="See what you keep replaying" data-text="Minutes listened, your top track, downloads and local files in your Library."><div class="phone-hardware"><div class="phone-viewport has-real-screen"><div class="phone-camera" aria-hidden="true"></div><div class="phone-glare" aria-hidden="true"></div><div class="screen-media-wrap" data-screen-slot="library"><img class="custom-screen-img" src="website-assets/screens/library.jpg" alt="BitRiff Android library showing minutes listened, Never Left top song, downloads, local audio, and playlists" width="899" height="2000" draggable="false" decoding="async"></div></div></div></div>
 </div></div>
 <div class="wheel-caption" id="wheel-caption" aria-live="polite"><h3></h3><p></p></div>
-<div class="wheel-nav"><button type="button" data-step="-1" aria-label="Previous screen">←</button><span id="wheel-dots"></span><button type="button" data-step="1" aria-label="Next screen">→</button></div>
 </main>
   </div>
 
@@ -2572,7 +2588,7 @@
       /* ===== Screen wheel (coverflow) ===== */
       const wheel = $('#wheel'), wItems = $$('.wheel-item'), N = wItems.length;
       const wrapN = (v) => (((v + N / 2) % N) + N) % N - N / 2;
-      const caption = $('#wheel-caption'), dots = $('#wheel-dots');
+      const caption = $('#wheel-caption');
       let pos = 0, goal = 0, raf = null, prevT = 0, shown = -1, drag = null, idle = null;
       const gap = () => Math.max(180, wItems[0].offsetWidth) * 0.66;
       function paint() {
@@ -2592,7 +2608,6 @@
           $('h3', caption).textContent = wItems[now].dataset.title;
           $('p', caption).textContent = wItems[now].dataset.text;
           if (caption.animate && !REDUCED_MOTION) caption.animate([{ opacity: 0 }, { opacity: 1 }], 350);
-          $$('button', dots).forEach((b, i) => b.setAttribute('aria-current', String(i === now)));
         }
       }
       function tick(t) {
@@ -2610,14 +2625,6 @@
         else if (!raf) raf = requestAnimationFrame(tick);
       }
       const goItem = (i) => moveTo(Math.round(goal) + Math.round(wrapN(i - Math.round(goal))));
-      wItems.forEach((_, i) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.setAttribute('aria-label', 'Show screen ' + (i + 1));
-        b.onclick = () => goItem(i);
-        dots.appendChild(b);
-      });
-      $$('.wheel-nav > button').forEach((b) => { b.onclick = () => moveTo(Math.round(goal) + Number(b.dataset.step)); });
       wheel.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); moveTo(Math.round(goal) + (e.key === 'ArrowRight' ? 1 : -1)); }
       });
@@ -2685,17 +2692,32 @@
       }
 
       let liveAppFrame = null;
+      let screensInView = false;
       if (location.protocol.startsWith('http') && isLocalHost) {
         const playerSlot = $('.wheel-item[data-key="player"] .phone-viewport');
         if (playerSlot) {
           const frame = document.createElement('iframe');
           frame.id = 'live-app-iframe';
-          frame.src = '/?embed=1&song=Never+Left+Shubh';
+          frame.src = '/home?embed=1&song=Never+Left+Shubh';
           frame.title = 'BitRiff Live App';
           frame.setAttribute('allow', 'autoplay; encrypted-media');
           frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:29;background:#000;';
           playerSlot.appendChild(frame);
           liveAppFrame = frame;
+          const playerItem = $('.wheel-item[data-key="player"]');
+          if (playerItem) {
+            playerItem.dataset.title = 'Use the full BitRiff app right here';
+            playerItem.dataset.text = 'This first phone is live. Control playback, check lyrics or queue, and browse Home, Search, and Library inside it.';
+            if (shown === 0 && caption) {
+              $('h3', caption).textContent = playerItem.dataset.title;
+              $('p', caption).textContent = playerItem.dataset.text;
+            }
+          }
+          window.addEventListener('message', (ev) => {
+            if (ev.origin === location.origin && ev.data?.type === 'bitriff-embed-ready' && screensInView && shown === 0) {
+              frame.contentWindow?.postMessage({ type: 'bitriff-embed-play' }, location.origin);
+            }
+          });
         }
       }
 
@@ -2769,6 +2791,7 @@
         const screensEl = $('#screens');
         const playerIO = new IntersectionObserver((entries) => {
           entries.forEach((entry) => {
+            screensInView = entry.isIntersecting;
             if (entry.isIntersecting && shown === 0) setNeverLeftPlaying(true);
             else if (!entry.isIntersecting) setNeverLeftPlaying(false);
           });

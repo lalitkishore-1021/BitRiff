@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://lalitkishore-1021.github.io/BitRiff/">
-  <img src="website-assets/og-bitriff.jpg" alt="BitRiff for Android — Music Player & Muted Music Videos" width="100%">
+  <img src="website-assets/og-bitriff.jpg" alt="BitRiff for Android 5-screen showcase" width="100%">
 </a>
 
 <br>
@@ -9,17 +9,17 @@
 <h1>BitRiff for Android</h1>
 
 <p>
-  <strong>Dark OLED music streaming with automatic muted music videos, synced lyrics, personal playlists, and in-app updates.</strong>
+  <strong>Play your favorite tracks, watch muted music videos behind them, and follow live synced lyrics in a fast dark player for Android.</strong>
 </p>
 
 <p>
-  <a href="https://lalitkishore-1021.github.io/BitRiff/"><strong>Official Website</strong></a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.16.apk"><strong>Download APK (v1.16)</strong></a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://github.com/lalitkishore-1021/BitRiff/releases/tag/v1.16"><strong>Release Notes</strong></a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://github.com/lalitkishore-1021/BitRiff/releases"><strong>All Releases</strong></a>
+  <a href="https://lalitkishore-1021.github.io/BitRiff/">
+    <img src="website-assets/official-website-badge.png" alt="BitRiff Official Website" height="56">
+  </a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.16.apk">
+    <img src="website-assets/available-on-android.png" alt="Available on Android — Download BitRiff APK" height="56">
+  </a>
 </p>
 
 </div>
