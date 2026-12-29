@@ -1659,6 +1659,7 @@
 .wheel{overflow:hidden;padding:36px 0 48px;touch-action:pan-y;cursor:grab;user-select:none;outline-offset:-3px}.wheel.is-drag{cursor:grabbing}
 .wheel-track{display:grid;justify-items:center}.wheel-item{grid-area:1/1;will-change:transform}
 .wheel-item .phone-hardware{width:min(262px,60vw)}.wheel img{pointer-events:none}
+.wheel-item .phone-viewport{contain:layout paint;clip-path:inset(0 round 33px)}
 .wheel-item .phone-viewport::after{content:"";position:absolute;inset:0;background:#0a0405;opacity:var(--dim,0);z-index:30;pointer-events:none}
 .wheel-caption{min-height:92px;padding:0 16px}.wheel-caption h3{font-size:clamp(20px,3vw,28px);line-height:1.25}
 
@@ -2595,7 +2596,7 @@
         const g = gap();
         wItems.forEach((el, i) => {
           const d = wrapN(i - pos), a = Math.abs(d), turn = Math.max(-1, Math.min(1, d));
-          el.style.transform = `translateX(${d * g * (1 - a * 0.06)}px) perspective(1200px) rotateY(${-turn * 22}deg) scale(${1 - a * 0.14})`;
+          el.style.transform = a < 0.002 ? 'none' : `translateX(${d * g * (1 - a * 0.06)}px) perspective(1200px) rotateY(${-turn * 22}deg) scale(${1 - a * 0.14})`;
           el.style.zIndex = 100 - Math.round(a * 20);
           el.style.opacity = a <= 2 ? 1 : Math.max(0, (2.5 - a) * 2);
           el.style.setProperty('--dim', Math.min(a, 2) * 0.3);
