@@ -1,7 +1,23 @@
 {
   "name": "bit",
+  "main": "worker.mjs",
   "compatibility_date": "2026-12-29",
   "assets": {
-    "directory": "."
-  }
+    "directory": ".",
+    "binding": "ASSETS"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ANALYTICS",
+        "class_name": "SiteAnalytics"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["SiteAnalytics"]
+    }
+  ]
 }

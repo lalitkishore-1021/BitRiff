@@ -2096,9 +2096,55 @@
         isLocalHost ? '' : '86.7'
       );
 
+      const trackEndpoint = !location.protocol.startsWith('http') || isLocalHost
+        ? ''
+        : (location.hostname.endsWith('github.io') ? 'https://bit.rifff.workers.dev/api/site-track' : '/api/site-track');
+
+      const siteVisitorId = (() => {
+        try {
+          let id = localStorage.getItem('bitriff:vid');
+          if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)); localStorage.setItem('bitriff:vid', id); }
+          return id;
+        } catch { return ''; }
+      })();
+
+      const siteSessionId = (() => {
+        try {
+          let id = sessionStorage.getItem('bitriff:sid');
+          if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)); sessionStorage.setItem('bitriff:sid', id); }
+          return id;
+        } catch { return Math.random().toString(36).slice(2); }
+      })();
+
+      function sendSiteTrack(eventType, extra) {
+        if (!trackEndpoint) return;
+        let tz = '';
+        try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
+        const body = JSON.stringify({
+          event: eventType,
+          visitorId: siteVisitorId,
+          sessionId: siteSessionId,
+          host: location.hostname,
+          pagePath: location.pathname,
+          referrer: document.referrer ? (() => { try { return new URL(document.referrer).hostname; } catch { return ''; } })() : '',
+          screen: `${window.screen?.width || window.innerWidth}x${window.screen?.height || window.innerHeight}`,
+          tz,
+          ...(extra || {})
+        });
+        if (eventType === 'download' && navigator.sendBeacon) {
+          try {
+            if (navigator.sendBeacon(trackEndpoint, new Blob([body], { type: 'application/json' }))) return;
+          } catch {}
+        }
+        fetch(trackEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+      }
+
+      sendSiteTrack('visit');
+
       $$('.dl').forEach((link) => {
         link.addEventListener('click', () => {
           pluckString(500, 52);
+          sendSiteTrack('download', { downloadFile: link.getAttribute('download') || `BitRiff-${activeApkLabel}.apk` });
           say(`Starting your BitRiff ${activeApkLabel} download…`);
         });
       });
