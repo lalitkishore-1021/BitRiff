@@ -1,0 +1,21 @@
+{
+  "name": "BitRiff for Android",
+  "short_name": "BitRiff",
+  "description": "Download BitRiff for Android — dark OLED music player with muted music videos, synced lyrics, playlists, offline downloads, and local audio.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#10090A",
+  "theme_color": "#10090A",
+  "icons": [
+    {
+      "src": "website-assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "website-assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://lalitkishore-1021.github.io/BitRiff/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://lalitkishore-1021.github.io/BitRiff/website-assets/og-bitriff.jpg</image:loc>
+      <image:title>BitRiff for Android — Music Player &amp; APK</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://lalitkishore-1021.github.io/BitRiff/website-assets/screens/player.jpg</image:loc>
+      <image:title>BitRiff Player playing Never Left by Shubh</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://lalitkishore-1021.github.io/BitRiff/website-assets/screens/home.jpg</image:loc>
+      <image:title>BitRiff Android Home Screen</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://lalitkishore-1021.github.io/BitRiff/website-assets/screens/playlists.jpg</image:loc>
+      <image:title>BitRiff Android Playlist View</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://lalitkishore-1021.github.io/BitRiff/website-assets/screens/search.jpg</image:loc>
+      <image:title>BitRiff Android Search &amp; Lyrics</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://lalitkishore-1021.github.io/BitRiff/website-assets/screens/library.jpg</image:loc>
+      <image:title>BitRiff Android Library &amp; Listening Experience</image:title>
+    </image:image>
+  </url>
+</urlset>

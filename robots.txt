@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lalitkishore-1021.github.io/BitRiff/sitemap.xml
