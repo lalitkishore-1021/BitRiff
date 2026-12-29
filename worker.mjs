@@ -29,20 +29,31 @@ function parseUserAgent(ua) {
   if (/android/i.test(s)) {
     const m = s.match(/Android\s+([0-9.]+)/i);
     os = m ? `Android ${m[1]}` : 'Android';
-    device = /tablet|ipad|sm-t|tab/i.test(s) ? 'Tablet' : 'Phone (Android)';
+    const modelMatch = s.match(/Android\s+[^;)]+;\s*([^;)]+?)(?:\s+Build\/|;|\))/i);
+    const rawModel = modelMatch ? modelMatch[1].trim() : '';
+    if (rawModel && rawModel.toUpperCase() !== 'K' && !/wv|mobile/i.test(rawModel)) {
+      device = rawModel;
+    } else {
+      device = /tablet|ipad|sm-t|tab/i.test(s) ? 'Android Tablet' : 'Android Phone';
+    }
   } else if (/iphone/i.test(s)) {
     const m = s.match(/OS\s+([0-9_]+)/i);
     os = m ? `iOS ${m[1].replace(/_/g, '.')}` : 'iOS';
-    device = 'iPhone';
+    device = 'Apple iPhone';
   } else if (/ipad/i.test(s)) {
-    os = 'iPadOS';
-    device = 'iPad';
+    const m = s.match(/OS\s+([0-9_]+)/i);
+    os = m ? `iPadOS ${m[1].replace(/_/g, '.')}` : 'iPadOS';
+    device = 'Apple iPad';
   } else if (/windows nt/i.test(s)) {
     os = /Windows NT 10\.0/i.test(s) ? 'Windows 10/11' : 'Windows';
-    device = 'PC / Laptop';
+    device = 'Windows PC';
   } else if (/mac os x|macintosh/i.test(s)) {
-    os = 'macOS';
-    device = 'Mac';
+    const m = s.match(/Mac OS X\s+([0-9_]+)/i);
+    os = m ? `macOS ${m[1].replace(/_/g, '.')}` : 'macOS';
+    device = 'Apple Mac';
+  } else if (/cros/i.test(s)) {
+    os = 'ChromeOS';
+    device = 'Chromebook';
   } else if (/linux/i.test(s)) {
     os = 'Linux';
     device = 'Linux PC';
@@ -55,6 +66,7 @@ function parseUserAgent(ua) {
   else if (/EdgA?|Edg\//i.test(s)) browser = 'Edge';
   else if (/OPR\/|Opera/i.test(s)) browser = 'Opera';
   else if (/SamsungBrowser/i.test(s)) browser = 'Samsung Internet';
+  else if (/UCBrowser/i.test(s)) browser = 'UC Browser';
   else if (/CriOS|Chrome\//i.test(s)) browser = 'Chrome';
   else if (/FxiOS|Firefox\//i.test(s)) browser = 'Firefox';
   else if (/Safari\//i.test(s) && !/Chrome|Chromium/i.test(s)) browser = 'Safari';
@@ -86,6 +98,7 @@ export class SiteAnalytics extends DurableObject {
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           session_id TEXT NOT NULL,
           visitor_id TEXT NOT NULL DEFAULT '',
+          listener_name TEXT NOT NULL DEFAULT '',
           ip TEXT NOT NULL DEFAULT '',
           country TEXT NOT NULL DEFAULT '',
           city TEXT NOT NULL DEFAULT '',
@@ -111,6 +124,11 @@ export class SiteAnalytics extends DurableObject {
         CREATE UNIQUE INDEX IF NOT EXISTS idx_visits_session ON visits(session_id);
         CREATE INDEX IF NOT EXISTS idx_visits_last_seen ON visits(last_seen_at DESC);
       `);
+      try {
+        this.ctx.storage.sql.exec("ALTER TABLE visits ADD COLUMN listener_name TEXT NOT NULL DEFAULT ''");
+      } catch {
+        // Column already exists on fresh tables
+      }
     });
   }
 
@@ -123,13 +141,14 @@ export class SiteAnalytics extends DurableObject {
       const now = new Date().toISOString();
       const sessionId = String(p.sessionId || '').slice(0, 80) || crypto.randomUUID();
       const visitorId = String(p.visitorId || '').slice(0, 80);
+      const listenerName = String(p.listenerName || '').trim().slice(0, 80);
       const ip = String(p.ip || '').slice(0, 80);
       const country = String(p.country || '').slice(0, 80);
       const city = String(p.city || '').slice(0, 80);
       const region = String(p.region || '').slice(0, 80);
       const isp = String(p.isp || '').slice(0, 120);
       const timezone = String(p.timezone || p.tz || '').slice(0, 80);
-      const device = String(p.device || '').slice(0, 80);
+      const device = String(p.device || '').slice(0, 100);
       const os = String(p.os || '').slice(0, 80);
       const browser = String(p.browser || '').slice(0, 80);
       const screen = String(p.screen || '').slice(0, 40);
@@ -137,7 +156,8 @@ export class SiteAnalytics extends DurableObject {
       const pagePath = String(p.pagePath || '/').slice(0, 200);
       const host = String(p.host || '').slice(0, 120);
       const userAgent = String(p.userAgent || '').slice(0, 400);
-      const eventType = p.event === 'download' ? 'download' : 'visit';
+      const rawEvent = String(p.event || 'visit');
+      const eventType = rawEvent === 'download' ? 'download' : rawEvent === 'name' ? 'name' : 'visit';
       const downloadFile = String(p.downloadFile || 'BitRiff-v1.16.apk').slice(0, 140);
 
       const existing = [...sql.exec('SELECT id FROM visits WHERE session_id = ? LIMIT 1', sessionId)];
@@ -145,12 +165,13 @@ export class SiteAnalytics extends DurableObject {
       if (!existing.length) {
         sql.exec(
           `INSERT INTO visits (
-            session_id, visitor_id, ip, country, city, region, isp, timezone,
+            session_id, visitor_id, listener_name, ip, country, city, region, isp, timezone,
             device, os, browser, screen, referrer, page_path, host, user_agent,
             first_seen_at, last_seen_at, page_views, downloaded, downloaded_at, download_file, download_count
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           sessionId,
           visitorId,
+          listenerName,
           ip,
           country,
           city,
@@ -167,7 +188,7 @@ export class SiteAnalytics extends DurableObject {
           userAgent,
           now,
           now,
-          eventType === 'visit' ? 1 : 1,
+          1,
           eventType === 'download' ? 1 : 0,
           eventType === 'download' ? now : '',
           eventType === 'download' ? downloadFile : '',
@@ -177,14 +198,46 @@ export class SiteAnalytics extends DurableObject {
         sql.exec(
           `UPDATE visits
            SET last_seen_at = ?,
+               listener_name = CASE WHEN ? != '' THEN ? ELSE listener_name END,
+               device = CASE WHEN ? != '' THEN ? ELSE device END,
+               os = CASE WHEN ? != '' THEN ? ELSE os END,
+               browser = CASE WHEN ? != '' THEN ? ELSE browser END,
                downloaded = 1,
                downloaded_at = CASE WHEN downloaded_at = '' THEN ? ELSE downloaded_at END,
                download_file = ?,
                download_count = download_count + 1
            WHERE session_id = ?`,
           now,
+          listenerName,
+          listenerName,
+          device,
+          device,
+          os,
+          os,
+          browser,
+          browser,
           now,
           downloadFile,
+          sessionId
+        );
+      } else if (eventType === 'name') {
+        sql.exec(
+          `UPDATE visits
+           SET last_seen_at = ?,
+               listener_name = CASE WHEN ? != '' THEN ? ELSE listener_name END,
+               device = CASE WHEN ? != '' THEN ? ELSE device END,
+               os = CASE WHEN ? != '' THEN ? ELSE os END,
+               browser = CASE WHEN ? != '' THEN ? ELSE browser END
+           WHERE session_id = ?`,
+          now,
+          listenerName,
+          listenerName,
+          device,
+          device,
+          os,
+          os,
+          browser,
+          browser,
           sessionId
         );
       } else {
@@ -192,10 +245,22 @@ export class SiteAnalytics extends DurableObject {
           `UPDATE visits
            SET last_seen_at = ?,
                page_views = page_views + 1,
+               listener_name = CASE WHEN ? != '' THEN ? ELSE listener_name END,
+               device = CASE WHEN ? != '' THEN ? ELSE device END,
+               os = CASE WHEN ? != '' THEN ? ELSE os END,
+               browser = CASE WHEN ? != '' THEN ? ELSE browser END,
                screen = CASE WHEN ? != '' THEN ? ELSE screen END,
                page_path = ?
            WHERE session_id = ?`,
           now,
+          listenerName,
+          listenerName,
+          device,
+          device,
+          os,
+          os,
+          browser,
+          browser,
           screen,
           screen,
           pagePath,
@@ -203,7 +268,14 @@ export class SiteAnalytics extends DurableObject {
         );
       }
 
-      // Trim oldest rows if over 5000 so storage stays lightweight cleanly
+      if (listenerName && visitorId) {
+        sql.exec(
+          `UPDATE visits SET listener_name = ? WHERE visitor_id = ? AND listener_name = ''`,
+          listenerName,
+          visitorId
+        );
+      }
+
       sql.exec('DELETE FROM visits WHERE id NOT IN (SELECT id FROM visits ORDER BY id DESC LIMIT 5000)');
       return Response.json({ ok: true, sessionId, event: eventType, timestamp: now });
     }
@@ -229,7 +301,7 @@ export class SiteAnalytics extends DurableObject {
 
       const rows = [...sql.exec(`
         SELECT
-          id, session_id, visitor_id, ip, country, city, region, isp, timezone,
+          id, session_id, visitor_id, listener_name, ip, country, city, region, isp, timezone,
           device, os, browser, screen, referrer, page_path, host,
           first_seen_at, last_seen_at, page_views, downloaded, downloaded_at, download_file, download_count
         FROM visits
@@ -286,6 +358,16 @@ export default {
         const cf = request.cf || {};
         const ip = request.headers.get('CF-Connecting-IP') || '';
 
+        const chModel = request.headers.get('Sec-CH-UA-Model')?.replace(/"/g, '').trim() || '';
+        const chPlatform = request.headers.get('Sec-CH-UA-Platform')?.replace(/"/g, '').trim() || '';
+        const chVer = request.headers.get('Sec-CH-UA-Platform-Version')?.replace(/"/g, '').trim() || '';
+
+        const bestDevice = String(payload.deviceModel || chModel || parsedUa.device).trim();
+        const bestOs = String(
+          payload.osVersion || (chPlatform ? `${chPlatform}${chVer ? ` ${chVer}` : ''}` : parsedUa.os)
+        ).trim();
+        const bestBrowser = String(payload.browserName || parsedUa.browser).trim();
+
         const id = env.ANALYTICS.idFromName('bitriff-global');
         const stub = env.ANALYTICS.get(id);
         const res = await stub.fetch('https://analytics.internal/track', {
@@ -299,9 +381,9 @@ export default {
             region: cf.region || '',
             isp: cf.asOrganization || '',
             timezone: payload.tz || cf.timezone || '',
-            device: parsedUa.device,
-            os: parsedUa.os,
-            browser: parsedUa.browser,
+            device: bestDevice,
+            os: bestOs,
+            browser: bestBrowser,
             userAgent: ua,
           }),
         });

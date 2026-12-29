@@ -364,7 +364,7 @@
         <thead>
           <tr>
             <th>Date &amp; Time</th>
-            <th>Visitor / IP</th>
+            <th>Name / Visitor IP</th>
             <th>Location &amp; Network</th>
             <th>Device &amp; Browser</th>
             <th>App Downloaded?</th>
@@ -434,7 +434,7 @@
           if (activeFilter === 'not_downloaded' && v.downloaded) return false;
           if (activeFilter === 'today' && !String(v.first_seen_at || '').startsWith(todayStr)) return false;
           if (!q) return true;
-          const hay = [v.ip, v.country, v.city, v.region, v.isp, v.device, v.os, v.browser, v.referrer, v.download_file, v.visitor_id].join(' ').toLowerCase();
+          const hay = [v.listener_name, v.ip, v.country, v.city, v.region, v.isp, v.device, v.os, v.browser, v.referrer, v.download_file, v.visitor_id].join(' ').toLowerCase();
           return hay.includes(q);
         });
 
@@ -458,16 +458,18 @@
                 ${firstDt ? `<span class="sub">First: ${esc(firstDt.datePart)} ${esc(firstDt.timePart)}</span>` : ''}
               </td>
               <td>
-                <span class="mono">${esc(v.ip || 'Hidden / Local')}</span>
-                <span class="sub mono">ID: ${esc((v.visitor_id || v.session_id || '').slice(0, 12))}</span>
+                ${v.listener_name
+                  ? `<strong style="color:#FFF1DC;font-size:.95rem;">${esc(v.listener_name)}</strong><span class="sub mono">${esc(v.ip || 'Local')}</span>`
+                  : `<span class="mono">${esc(v.ip || 'Hidden / Local')}</span><span class="sub mono">ID: ${esc((v.visitor_id || v.session_id || '').slice(0, 12))}</span>`
+                }
               </td>
               <td>
                 <span>${esc(loc)}</span>
                 <span class="sub">${esc(v.isp || v.timezone || '')}</span>
               </td>
               <td>
-                <span>${esc(v.device || 'Unknown')} · ${esc(v.os || '')}</span>
-                <span class="sub">${esc(v.browser || '')}${v.screen ? ` · ${esc(v.screen)}` : ''}</span>
+                <strong>${esc(v.device || 'Unknown Device')}</strong>
+                <span class="sub">${esc([v.os, v.browser, v.screen].filter(Boolean).join(' · '))}</span>
               </td>
               <td>
                 ${dl
@@ -562,7 +564,7 @@
       });
 
       document.getElementById('export-btn').addEventListener('click', () => {
-        const cols = ['first_seen_at', 'last_seen_at', 'ip', 'country', 'city', 'region', 'isp', 'device', 'os', 'browser', 'downloaded', 'downloaded_at', 'download_file', 'referrer'];
+        const cols = ['first_seen_at', 'last_seen_at', 'listener_name', 'ip', 'country', 'city', 'region', 'isp', 'device', 'os', 'browser', 'downloaded', 'downloaded_at', 'download_file', 'referrer'];
         const csv = [cols.join(',')].concat(
           allVisits.map((v) => cols.map((c) => `"${String(v[c] ?? '').replace(/"/g, '""')}"`).join(','))
         ).join('\n');

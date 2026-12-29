@@ -1689,6 +1689,16 @@
 .ph-lyrics{left:21%;top:90.6%;width:36px;height:36px;transform:translate(-50%,-50%)}
 .ph-cast{left:50%;top:90.6%;width:36px;height:36px;transform:translate(-50%,-50%)}
 .ph-queue{left:79%;top:90.6%;width:36px;height:36px;transform:translate(-50%,-50%)}
+.dl-modal-bg{position:fixed;inset:0;z-index:9999;background:rgba(10,4,5,.78);backdrop-filter:blur(10px);display:grid;place-items:center;padding:20px}
+.dl-modal-bg[hidden]{display:none}
+.dl-modal{width:min(410px,100%);background:#1A0F11;border:1px solid rgba(255,241,220,.16);border-radius:22px;padding:28px 24px;box-shadow:0 28px 70px #000c;color:var(--cream);text-align:left}
+.dl-modal h3{font-family:var(--font-display);font-size:1.45rem;margin:0 0 8px;color:var(--cream)}
+.dl-modal p{font-size:.9rem;color:var(--muted);margin:0 0 18px;line-height:1.45}
+.dl-modal input{width:100%;background:#0e0708;border:1px solid rgba(255,241,220,.18);border-radius:12px;padding:12px 14px;color:var(--cream);font-size:.95rem;margin-bottom:14px;outline:none}
+.dl-modal input:focus{border-color:var(--crimson-bright)}
+.dl-modal-actions{display:flex;gap:10px;justify-content:flex-end;align-items:center}
+.dl-skip{background:transparent;border:1px solid rgba(255,241,220,.16);color:var(--muted);border-radius:999px;padding:10px 18px;font-weight:600;cursor:pointer}
+.dl-save{background:linear-gradient(180deg,#C42530,#9E1B24);border:0;color:var(--cream);border-radius:999px;padding:10px 22px;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body id="top">
@@ -1886,6 +1896,19 @@
       </div>
     </div>
   </footer>
+
+  <!-- Post-Download Name Prompt -->
+  <div class="dl-modal-bg" id="dl-name-modal" hidden role="dialog" aria-modal="true" aria-labelledby="dl-name-title">
+    <form class="dl-modal" id="dl-name-form">
+      <h3 id="dl-name-title">Downloading BitRiff APK…</h3>
+      <p>Your download has started! Enter your name so we know who's tuning in on BitRiff.</p>
+      <input type="text" id="dl-name-input" placeholder="Your name (e.g. Lalit)" maxlength="60" autocomplete="name" required>
+      <div class="dl-modal-actions">
+        <button type="button" class="dl-skip" id="dl-name-skip">Skip</button>
+        <button type="submit" class="dl-save">Continue</button>
+      </div>
+    </form>
+  </div>
 
   <!-- Toast Notification -->
   <div id="toast" role="status" aria-live="polite"></div>
@@ -2116,14 +2139,71 @@
         } catch { return Math.random().toString(36).slice(2); }
       })();
 
+      let detectedDeviceInfo = { deviceModel: '', osVersion: '', browserName: '' };
+      async function detectDeviceDetails() {
+        const ua = navigator.userAgent || '';
+        let browserName = '';
+        try {
+          if (navigator.brave && await navigator.brave.isBrave()) browserName = 'Brave';
+        } catch {}
+        if (!browserName) {
+          if (/EdgA?|Edg\//i.test(ua)) browserName = 'Edge';
+          else if (/SamsungBrowser/i.test(ua)) browserName = 'Samsung Internet';
+          else if (/OPR\/|Opera/i.test(ua)) browserName = 'Opera';
+          else if (/Firefox|FxiOS/i.test(ua)) browserName = 'Firefox';
+          else if (/Safari/i.test(ua) && !/Chrome|Chromium/i.test(ua)) browserName = 'Safari';
+        }
+        let deviceModel = '';
+        let osVersion = '';
+        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+          try {
+            const hi = await navigator.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion', 'fullVersionList']);
+            if (hi.model) deviceModel = hi.model.trim();
+            if (hi.platform) {
+              const ver = hi.platformVersion ? parseInt(String(hi.platformVersion).split('.')[0], 10) : 0;
+              if (hi.platform === 'Windows') osVersion = ver >= 13 ? 'Windows 11' : 'Windows 10/11';
+              else if (hi.platform === 'Android') osVersion = hi.platformVersion ? `Android ${String(hi.platformVersion).split('.')[0]}` : 'Android';
+              else osVersion = hi.platformVersion ? `${hi.platform} ${hi.platformVersion}` : hi.platform;
+            }
+            if (!browserName && Array.isArray(hi.fullVersionList)) {
+              const real = hi.fullVersionList.find((b) => b.brand && !/Not.A|Chromium/i.test(b.brand));
+              if (real) browserName = real.brand.replace('Google Chrome', 'Chrome').replace('Microsoft Edge', 'Edge');
+            }
+          } catch {}
+        }
+        if (!deviceModel) {
+          if (/Android/i.test(ua)) {
+            const m = ua.match(/Android\s+[^;)]+;\s*([^;)]+?)(?:\s+Build\/|;|\))/i);
+            const raw = m ? m[1].trim() : '';
+            deviceModel = (raw && raw.toUpperCase() !== 'K' && !/wv|mobile/i.test(raw)) ? raw : 'Android Phone';
+          } else if (/iPhone/i.test(ua)) deviceModel = 'Apple iPhone';
+          else if (/iPad/i.test(ua)) deviceModel = 'Apple iPad';
+          else if (/Macintosh|Mac OS X/i.test(ua)) deviceModel = 'Apple Mac';
+          else if (/Windows/i.test(ua)) deviceModel = 'Windows PC';
+          else if (/CrOS/i.test(ua)) deviceModel = 'Chromebook';
+          else if (/Linux/i.test(ua)) deviceModel = 'Linux PC';
+        }
+        detectedDeviceInfo = { deviceModel, osVersion, browserName };
+        return detectedDeviceInfo;
+      }
+
+      const savedListenerName = (() => {
+        try { return localStorage.getItem('bitriff:visitor_name') || ''; } catch { return ''; }
+      })();
+
       function sendSiteTrack(eventType, extra) {
         if (!trackEndpoint) return;
         let tz = '';
         try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
+        const storedName = (() => { try { return localStorage.getItem('bitriff:visitor_name') || ''; } catch { return savedListenerName; } })();
         const body = JSON.stringify({
           event: eventType,
           visitorId: siteVisitorId,
           sessionId: siteSessionId,
+          listenerName: storedName,
+          deviceModel: detectedDeviceInfo.deviceModel,
+          osVersion: detectedDeviceInfo.osVersion,
+          browserName: detectedDeviceInfo.browserName,
           host: location.hostname,
           pagePath: location.pathname,
           referrer: document.referrer ? (() => { try { return new URL(document.referrer).hostname; } catch { return ''; } })() : '',
@@ -2139,13 +2219,45 @@
         fetch(trackEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
       }
 
-      sendSiteTrack('visit');
+      detectDeviceDetails().then(() => sendSiteTrack('visit'));
+
+      const dlModal = $('#dl-name-modal');
+      const dlForm = $('#dl-name-form');
+      const dlInput = $('#dl-name-input');
+      const dlSkip = $('#dl-name-skip');
+
+      if (dlForm && dlModal && dlInput) {
+        dlForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = (dlInput.value || '').trim();
+          if (!name) return;
+          try { localStorage.setItem('bitriff:visitor_name', name); } catch {}
+          dlModal.hidden = true;
+          sendSiteTrack('name', { listenerName: name });
+          say(`Welcome, ${name}! Enjoy BitRiff.`);
+        });
+        dlSkip?.addEventListener('click', () => {
+          dlModal.hidden = true;
+        });
+        dlModal.addEventListener('click', (e) => {
+          if (e.target === dlModal) dlModal.hidden = true;
+        });
+      }
 
       $$('.dl').forEach((link) => {
         link.addEventListener('click', () => {
           pluckString(500, 52);
           sendSiteTrack('download', { downloadFile: link.getAttribute('download') || `BitRiff-${activeApkLabel}.apk` });
           say(`Starting your BitRiff ${activeApkLabel} download…`);
+          if (dlModal) {
+            setTimeout(() => {
+              dlModal.hidden = false;
+              if (dlInput) {
+                try { dlInput.value = localStorage.getItem('bitriff:visitor_name') || ''; } catch {}
+                dlInput.focus();
+              }
+            }, 350);
+          }
         });
       });
 
@@ -2746,8 +2858,8 @@
           const frame = document.createElement('iframe');
           frame.id = 'live-app-iframe';
           frame.src = isLocalHost
-            ? '/home?embed=1&v=9&song=Never+Left+Shubh'
-            : './app/?embed=1&static=1&v=9&song=Never+Left+Shubh';
+            ? '/home?embed=1&v=10&song=Never+Left+Shubh'
+            : './app/?embed=1&static=1&v=10&song=Never+Left+Shubh';
           frame.title = 'BitRiff Live App';
           frame.setAttribute('allow', 'autoplay; encrypted-media');
           frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:29;background:#000;';
@@ -2767,11 +2879,9 @@
             if (ev.data?.type === 'bitriff-embed-ready') {
               if (shown === 0 && !vinylPlaying) {
                 frame.contentWindow?.postMessage({ type: 'bitriff-embed-play' }, location.origin);
-              } else {
-                frame.contentWindow?.postMessage({ type: 'bitriff-embed-pause' }, location.origin);
               }
             } else if (ev.data?.type === 'bitriff-embed-muted') {
-              say('Playing Never Left — tap anywhere for sound');
+              if (screensInView) say('Playing Never Left — tap anywhere for sound');
               const unlock = () => {
                 frame.contentWindow?.postMessage({ type: 'bitriff-embed-unmute' }, location.origin);
                 window.removeEventListener('pointerdown', unlock, true);
@@ -2781,6 +2891,13 @@
               window.addEventListener('keydown', unlock, { once: true, capture: true });
             }
           });
+          const firstTapUnlock = () => {
+            frame.contentWindow?.postMessage({ type: 'bitriff-embed-unmute' }, location.origin);
+            window.removeEventListener('pointerdown', firstTapUnlock, true);
+            window.removeEventListener('touchstart', firstTapUnlock, true);
+          };
+          window.addEventListener('pointerdown', firstTapUnlock, { once: true, capture: true });
+          window.addEventListener('touchstart', firstTapUnlock, { once: true, capture: true });
         }
       }
 
@@ -2852,11 +2969,16 @@
 
       if ('IntersectionObserver' in window) {
         const screensEl = $('#screens');
+        let sawScreens = false;
         const playerIO = new IntersectionObserver((entries) => {
           entries.forEach((entry) => {
             screensInView = entry.isIntersecting;
-            if (entry.isIntersecting && shown === 0) setNeverLeftPlaying(true);
-            else if (!entry.isIntersecting) setNeverLeftPlaying(false);
+            if (entry.isIntersecting) {
+              sawScreens = true;
+              if (shown === 0 && !vinylPlaying) setNeverLeftPlaying(true);
+            } else if (sawScreens) {
+              setNeverLeftPlaying(false);
+            }
           });
         }, { threshold: 0.18, rootMargin: '80px 0px' });
         if (screensEl) playerIO.observe(screensEl);
