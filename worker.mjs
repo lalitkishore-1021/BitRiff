@@ -26,7 +26,7 @@ function formatPhoneModel(rawModel, ua, brand) {
   if (/^SM-/i.test(m)) return `Samsung Galaxy (${m})`;
   if (/^Pixel/i.test(m)) return `Google ${m}`;
   if (/^RMX/i.test(m)) return `Realme (${m})`;
-  if (/^CPH/i.test(m)) return /OnePlus/i.test(ua || '') ? `OnePlus (${m})` : `OPPO / OnePlus (${m})`;
+  if (/^CPH/i.test(m)) return /OnePlus/i.test(`${brand || ''} ${ua || ''}`) ? `OnePlus (${m})` : `OPPO / OnePlus (${m})`;
   if (/^(LE|NE|KB|GM|HD|IN|DN|MT|EB|IV|AC|PG|DE|PH)\d{4}/i.test(m)) return `OnePlus (${m})`;
   if (/^(M2|2[1-6]\d{2}|23\d{2}|24\d{2})/i.test(m)) return `Xiaomi / Redmi (${m})`;
   if (/^V2/i.test(m)) return `vivo (${m})`;
