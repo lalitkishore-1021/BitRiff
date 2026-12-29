@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://lalitkishore-1021.github.io/BitRiff/">
+<a href="https://bit.rifff.workers.dev/">
   <img src="website-assets/og-bitriff.jpg" alt="BitRiff for Android — Music Player & Muted Music Videos" width="100%">
 </a>
 
@@ -13,7 +13,7 @@
 </p>
 
 <p>
-  <a href="https://lalitkishore-1021.github.io/BitRiff/">
+  <a href="https://bit.rifff.workers.dev/">
     <img src="website-assets/official-website-badge.png" alt="BitRiff Official Website" height="56">
   </a>
   &nbsp;&nbsp;
@@ -56,7 +56,7 @@
 | **x86_64 Split** | Android emulators &amp; ChromeOS | 50.8 MB | [BitRiff-v1.16_x86_64.apk](https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.16_x86_64.apk) |
 
 ### Quick Install
-1. Visit the **[BitRiff Download Page](https://lalitkishore-1021.github.io/BitRiff/)** or grab an APK above on your Android phone.
+1. Visit the **[BitRiff Download Page](https://bit.rifff.workers.dev/)** or grab an APK above on your Android phone.
 2. Open the `.apk` file and allow *Install unknown apps* for your browser if prompted.
 3. On first sideloaded install, Google Play Protect may offer a one-time **Scan app** prompt before installation completes.
 
