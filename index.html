@@ -1633,7 +1633,29 @@
         transform: none !important;
       }
     }
-  </style>
+  
+.wheel-section{padding:56px 0 48px;text-align:center}.wheel-head p,.wheel-caption p{color:var(--muted);margin:8px auto 0;max-width:46ch}
+.wheel{overflow:hidden;padding:36px 0 48px;touch-action:pan-y;cursor:grab;user-select:none;outline-offset:-3px}.wheel.is-drag{cursor:grabbing}
+.wheel-track{display:grid;justify-items:center}.wheel-item{grid-area:1/1;will-change:transform}
+.wheel-item .phone-hardware{width:min(262px,60vw)}.wheel img{pointer-events:none}
+.wheel-item .phone-viewport::after{content:"";position:absolute;inset:0;background:#0a0405;opacity:var(--dim,0);z-index:30;pointer-events:none}
+.wheel-caption{min-height:128px;padding:0 16px}.wheel-caption h3{font-size:clamp(20px,3vw,28px);line-height:1.25}
+.wheel-nav{display:flex;justify-content:center;align-items:center;gap:18px}
+.wheel-nav>button{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:none;color:var(--cream);font-size:18px;cursor:pointer}
+#wheel-dots{display:flex;gap:2px}#wheel-dots button{width:22px;height:22px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+#wheel-dots button::before{content:"";width:8px;height:8px;border-radius:8px;background:#fff1dc44;transition:.3s}#wheel-dots button[aria-current=true]::before{background:var(--crimson);width:20px}
+
+.deck{display:grid;justify-items:center;gap:18px}.deck p{color:var(--muted);font-size:14px}
+.deck-btn{position:relative;width:min(430px,84vw);aspect-ratio:1;border:0;background:none;padding:0;cursor:pointer;border-radius:50%;-webkit-tap-highlight-color:transparent}
+.platter{position:absolute;inset:5%;border-radius:50%;box-shadow:0 30px 70px #000b,0 0 100px #b3202a45;transition:transform .25s}.deck-btn:active .platter{transform:scale(.985)}
+.vinyl,.sheen{position:absolute;inset:0;border-radius:50%}
+.vinyl{background:repeating-radial-gradient(circle,#0b0708 0 2px,#1b1314 3px,#0b0708 4px);border:1px solid #fff1dc26}
+.sheen{background:conic-gradient(from 15deg,transparent,#fff1dc1f 40deg,transparent 85deg,transparent 180deg,#fff1dc1f 220deg,transparent 265deg);pointer-events:none}
+.vlabel{position:absolute;inset:30%;border-radius:50%;background:var(--crimson);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--cream);box-shadow:0 0 0 6px #0b0708}
+.vlabel b{font:400 clamp(36px,6vw,56px)/1.3 Pacifico,cursive}.vlabel i{width:12px;height:12px;border-radius:50%;background:#0b0708;border:2px solid var(--cream)}.vlabel small{font-size:12px;font-weight:700}
+.arm{position:absolute;inset:0;overflow:visible;pointer-events:none}.arm-g{transform-origin:352px 52px;animation:armIn 1.2s .5s cubic-bezier(.4,0,.2,1) both}@keyframes armIn{from{transform:rotate(-20deg)}}
+@media(prefers-reduced-motion:reduce){.arm-g{animation:none}}
+</style>
 </head>
 <body id="top">
   <!-- Subtle paper/film grain texture overlay -->
@@ -1681,68 +1703,13 @@
         </div>
       </div>
 
-      <!-- Hero Tilting Phone + Vinyl Stage -->
-      <div class="showcase-wrap">
-        <div class="showcase-mat" id="hero-mat">
-          <!-- Subtle spinning dark vinyl disc with gentle parallax -->
-          <div class="hero-vinyl" id="hero-vinyl" aria-hidden="true">
-            <div class="hero-vinyl-spin">
-              <div class="hero-vinyl-label"></div>
-            </div>
-          </div>
-
-          <div class="phone-hardware tilt-card" id="hero-phone" aria-label="BitRiff app screen preview. Swipe left or right to switch screens.">
-            <div class="phone-viewport has-real-screen">
-              <div class="phone-statusbar" aria-hidden="true">
-                <span>11:42</span>
-                <div class="status-icons">
-                  <svg width="11" height="9" viewBox="0 0 11 9" fill="currentColor"><rect x="0" y="5" width="2" height="4" rx="0.5"/><rect x="3" y="3" width="2" height="6" rx="0.5"/><rect x="6" y="1" width="2" height="8" rx="0.5"/><rect x="9" y="0" width="2" height="9" rx="0.5" opacity="0.4"/></svg>
-                  <svg width="14" height="9" viewBox="0 0 14 9" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="0.6" y="1" width="11" height="7" rx="1.5"/><rect x="2" y="2.4" width="7" height="4.2" rx="0.6" fill="currentColor" stroke="none"/><path d="M13 3.2v2.6" stroke-linecap="round"/></svg>
-                </div>
-              </div>
-              <div class="phone-camera" aria-hidden="true"></div>
-              <div class="phone-glare" aria-hidden="true"></div>
-
-              <div class="hero-slides" id="hero-slides">
-                <!-- Slide 0: Authentic BitRiff Full Player playing Never Left -->
-                <div class="hero-slide is-active" data-slide-key="player">
-                  <div class="screen-media-wrap" data-screen-slot="player">
-                    <img class="custom-screen-img" src="website-assets/screens/player.jpg" alt="BitRiff Android full-screen player playing Never Left by Shubh with synced lyrics" width="899" height="2000" decoding="async">
-                  </div>
-                </div>
-                <!-- Slides 1–4 are populated from the 4 editorial tracks below -->
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Subtle iOS 13+ gyroscope permission pill (hidden on Android/desktop) -->
-        <button type="button" class="motion-btn" id="motion-btn" hidden>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
-          <span>Enable motion tilt</span>
-        </button>
-
-        <!-- 5 Clean Minimal Tabs -->
-        <div class="screen-tabs-wrap">
-          <div class="screen-tabs" id="screen-tabs" role="tablist" aria-label="BitRiff screens">
-            <button class="screen-tab is-active" role="tab" aria-selected="true" data-slide="0">
-              Player<span class="tab-progress" aria-hidden="true"></span>
-            </button>
-            <button class="screen-tab" role="tab" aria-selected="false" data-slide="1">
-              Home<span class="tab-progress" aria-hidden="true"></span>
-            </button>
-            <button class="screen-tab" role="tab" aria-selected="false" data-slide="2">
-              Playlists<span class="tab-progress" aria-hidden="true"></span>
-            </button>
-            <button class="screen-tab" role="tab" aria-selected="false" data-slide="3">
-              Search<span class="tab-progress" aria-hidden="true"></span>
-            </button>
-            <button class="screen-tab" role="tab" aria-selected="false" data-slide="4">
-              Library<span class="tab-progress" aria-hidden="true"></span>
-            </button>
-          </div>
-        </div>
-      </div>
+      <div class="deck">
+  <button type="button" class="deck-btn" id="deck" aria-label="Play a short riff">
+    <span class="platter"><span class="vinyl" id="vinyl"><span class="vlabel"><b>Br</b><i></i><small>BitRiff</small></span></span><span class="sheen"></span></span>
+    <svg class="arm" viewBox="0 0 400 400" aria-hidden="true"><g class="arm-g"><path d="M352 52V200L324 258" fill="none" stroke="#FFF1DC" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><rect x="311" y="250" width="22" height="34" rx="5" fill="#B3202A" transform="rotate(26 322 267)"/></g><circle cx="352" cy="52" r="24" fill="#241a1b" stroke="#FFF1DC" stroke-opacity=".35" stroke-width="2"/><circle cx="352" cy="52" r="8" fill="#FFF1DC"/></svg>
+  </button>
+  <p>Tap the record to hear a riff.</p>
+</div>
     </header>
 
     <!-- Interactive Spring-Physics Guitar String Divider (Sound ON by default) -->
@@ -1760,99 +1727,18 @@
     </div>
 
     <!-- 4 Feature Track Sections -->
-    <main class="tracks" id="screens">
-      <!-- Track 01: Home -->
-      <section class="track">
-        <div class="track-text">
-          <span class="track-index mono">Track 01</span>
-          <h2>It opens where you left off</h2>
-          <p>Fresh picks up top, your recent songs right below, and the last track waiting at the bottom.</p>
-        </div>
-        <div class="track-visual">
-          <div class="showcase-mat">
-            <div class="phone-hardware tilt-card">
-              <div class="phone-viewport has-real-screen">
-                <div class="phone-statusbar" aria-hidden="true"><span>11:42</span><span>5G</span></div>
-                <div class="phone-camera" aria-hidden="true"></div>
-                <div class="phone-glare" aria-hidden="true"></div>
-                <div class="screen-media-wrap" data-screen-slot="home">
-                  <img class="custom-screen-img" src="website-assets/screens/home.jpg" alt="BitRiff Android home screen with Top Picks for You, Recents, Mood filters, and MiniPlayer" width="899" height="2000" loading="lazy" decoding="async">
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Track 02: Playlists -->
-      <section class="track">
-        <div class="track-text">
-          <span class="track-index mono">Track 02</span>
-          <h2>Your mixes, your order</h2>
-          <p>Put a playlist together, hit play or shuffle, and pull in a few suggestions when you run out of ideas.</p>
-        </div>
-        <div class="track-visual">
-          <div class="showcase-mat">
-            <div class="phone-hardware tilt-card">
-              <div class="phone-viewport has-real-screen">
-                <div class="phone-statusbar" aria-hidden="true"><span>11:42</span><span>5G</span></div>
-                <div class="phone-camera" aria-hidden="true"></div>
-                <div class="phone-glare" aria-hidden="true"></div>
-                <div class="screen-media-wrap" data-screen-slot="playlists">
-                  <img class="custom-screen-img" src="website-assets/screens/playlists.jpg" alt="BitRiff Android playlist view showing vi playlist tracks including Never Left and Moves" width="899" height="2000" loading="lazy" decoding="async">
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Track 03: Search -->
-      <section class="track">
-        <div class="track-text">
-          <span class="track-index mono">Track 03</span>
-          <h2>Half a line is enough to start</h2>
-          <p>Search artists, songs, or half-remembered lyrics, and jump right back into anything you looked up before.</p>
-        </div>
-        <div class="track-visual">
-          <div class="showcase-mat">
-            <div class="phone-hardware tilt-card">
-              <div class="phone-viewport has-real-screen">
-                <div class="phone-statusbar" aria-hidden="true"><span>11:42</span><span>5G</span></div>
-                <div class="phone-camera" aria-hidden="true"></div>
-                <div class="phone-glare" aria-hidden="true"></div>
-                <div class="screen-media-wrap" data-screen-slot="search">
-                  <img class="custom-screen-img" src="website-assets/screens/search.jpg" alt="BitRiff Android search screen for artists, songs, lyrics, and recent searches" width="899" height="2000" loading="lazy" decoding="async">
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Track 04: Library -->
-      <section class="track">
-        <div class="track-text">
-          <span class="track-index mono">Track 04</span>
-          <h2>See what you keep replaying</h2>
-          <p>Minutes listened, your top track, offline downloads, and local files all sitting neatly in your Library.</p>
-        </div>
-        <div class="track-visual">
-          <div class="showcase-mat">
-            <div class="phone-hardware tilt-card">
-              <div class="phone-viewport has-real-screen">
-                <div class="phone-statusbar" aria-hidden="true"><span>11:42</span><span>5G</span></div>
-                <div class="phone-camera" aria-hidden="true"></div>
-                <div class="phone-glare" aria-hidden="true"></div>
-                <div class="screen-media-wrap" data-screen-slot="library">
-                  <img class="custom-screen-img" src="website-assets/screens/library.jpg" alt="BitRiff Android library showing minutes listened, Never Left top song, downloads, local audio, and playlists" width="899" height="2000" loading="lazy" decoding="async">
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+    <main class="wheel-section" id="screens">
+<div class="wheel-head"><h2>Take a look around</h2><p>Drag or swipe sideways, or tap a phone.</p></div>
+<div class="wheel" id="wheel" tabindex="0" role="region" aria-roledescription="carousel" aria-label="App screens"><div class="wheel-track">
+<div class="wheel-item" data-key="player" data-title="Everything for the song, on one screen" data-text="Artwork, synced lyrics and controls, all in one place."><div class="phone-hardware"><div class="phone-viewport has-real-screen"><div class="phone-camera" aria-hidden="true"></div><div class="phone-glare" aria-hidden="true"></div><div class="screen-media-wrap" data-screen-slot="player"><img class="custom-screen-img" src="website-assets/screens/player.jpg" alt="BitRiff Android full-screen player playing Never Left by Shubh with synced lyrics" width="899" height="2000" draggable="false" decoding="async"></div></div></div></div>
+<div class="wheel-item" data-key="home" data-title="It opens where you left off" data-text="Fresh picks up top, your recent songs right below, and the last track waiting at the bottom."><div class="phone-hardware"><div class="phone-viewport has-real-screen"><div class="phone-camera" aria-hidden="true"></div><div class="phone-glare" aria-hidden="true"></div><div class="screen-media-wrap" data-screen-slot="home"><img class="custom-screen-img" src="website-assets/screens/home.jpg" alt="BitRiff Android home screen with Top Picks for You, Recents, Mood filters, and MiniPlayer" width="899" height="2000" draggable="false" decoding="async"></div></div></div></div>
+<div class="wheel-item" data-key="playlists" data-title="Your mixes, your order" data-text="Put a playlist together, hit play or shuffle, and pull in a few suggestions."><div class="phone-hardware"><div class="phone-viewport has-real-screen"><div class="phone-camera" aria-hidden="true"></div><div class="phone-glare" aria-hidden="true"></div><div class="screen-media-wrap" data-screen-slot="playlists"><img class="custom-screen-img" src="website-assets/screens/playlists.jpg" alt="BitRiff Android playlist view showing vi playlist tracks including Never Left and Moves" width="899" height="2000" draggable="false" decoding="async"></div></div></div></div>
+<div class="wheel-item" data-key="search" data-title="Half a line is enough to start" data-text="Search artists, songs or lyrics, and jump back to anything you looked up before."><div class="phone-hardware"><div class="phone-viewport has-real-screen"><div class="phone-camera" aria-hidden="true"></div><div class="phone-glare" aria-hidden="true"></div><div class="screen-media-wrap" data-screen-slot="search"><img class="custom-screen-img" src="website-assets/screens/search.jpg" alt="BitRiff Android search screen for artists, songs, lyrics, and recent searches" width="899" height="2000" draggable="false" decoding="async"></div></div></div></div>
+<div class="wheel-item" data-key="library" data-title="See what you keep replaying" data-text="Minutes listened, your top track, downloads and local files in your Library."><div class="phone-hardware"><div class="phone-viewport has-real-screen"><div class="phone-camera" aria-hidden="true"></div><div class="phone-glare" aria-hidden="true"></div><div class="screen-media-wrap" data-screen-slot="library"><img class="custom-screen-img" src="website-assets/screens/library.jpg" alt="BitRiff Android library showing minutes listened, Never Left top song, downloads, local audio, and playlists" width="899" height="2000" draggable="false" decoding="async"></div></div></div></div>
+</div></div>
+<div class="wheel-caption" id="wheel-caption" aria-live="polite"><h3></h3><p></p></div>
+<div class="wheel-nav"><button type="button" data-step="-1" aria-label="Previous screen">←</button><span id="wheel-dots"></span><button type="button" data-step="1" aria-label="Next screen">→</button></div>
+</main>
   </div>
 
   <!-- Install Section ("Three steps and you're listening") -->
@@ -2113,165 +1999,6 @@
       $$('[data-screen-slot]').forEach((slot) => {
         applyCustomMedia(slot, slot.getAttribute('data-screen-slot'));
       });
-
-      /* ========================================================================
-         Hero Phone Showcase (Crossfade + Swipe + Keyboard + Auto + Video Sync)
-         ======================================================================== */
-      const heroSlidesEl = $('#hero-slides');
-      const tabsWrap = $('#screen-tabs');
-      const tabButtons = $$('.screen-tab', tabsWrap);
-      const heroPhone = $('#hero-phone');
-
-      // Clone the 4 editorial screens into the hero showcase so all 5 stay in sync
-      ['home', 'playlists', 'search', 'library'].forEach((key, idx) => {
-        const trackPhone = $$('.track .phone-viewport')[idx];
-        if (!trackPhone) return;
-        const content = trackPhone.querySelector('.screen-media-wrap, .app-screen');
-        if (!content) return;
-        const slide = document.createElement('div');
-        slide.className = 'hero-slide';
-        slide.setAttribute('data-slide-key', key);
-        const clone = content.cloneNode(true);
-        const img = clone.querySelector('img');
-        if (img) img.setAttribute('loading', 'eager');
-        slide.appendChild(clone);
-        heroSlidesEl.appendChild(slide);
-      });
-
-      const slides = $$('.hero-slide', heroSlidesEl);
-      let currentSlide = 0;
-      let autoTimer = null;
-      let isPaused = false;
-      const AUTO_DELAY = 5000;
-
-      // Smart Video Playback Manager: only active & visible videos play
-      const allVideos = $$('video.custom-screen-video');
-      const visibleVideos = new Set();
-
-      function syncVideoPlayback() {
-        allVideos.forEach((video) => {
-          const inHeroSlide = video.closest('.hero-slide');
-          const isActiveSlide = !inHeroSlide || inHeroSlide.classList.contains('is-active');
-          const shouldPlay = !document.hidden && visibleVideos.has(video) && isActiveSlide;
-
-          if (shouldPlay) {
-            if (video.paused) video.play().catch(() => {});
-          } else if (!video.paused) {
-            video.pause();
-          }
-        });
-      }
-
-      if (allVideos.length && 'IntersectionObserver' in window) {
-        const videoIO = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) visibleVideos.add(entry.target);
-              else visibleVideos.delete(entry.target);
-            });
-            syncVideoPlayback();
-          },
-          { threshold: 0.25 }
-        );
-        allVideos.forEach((v) => videoIO.observe(v));
-      }
-
-      function restartProgressBar(tabBtn) {
-        const bar = $('.tab-progress', tabBtn);
-        if (!bar) return;
-        bar.style.animation = 'none';
-        void bar.offsetWidth;
-        bar.style.animation = '';
-      }
-
-      function goToSlide(index, fromUser = false) {
-        const total = slides.length;
-        currentSlide = ((index % total) + total) % total;
-
-        slides.forEach((s, i) => s.classList.toggle('is-active', i === currentSlide));
-        tabButtons.forEach((btn, i) => {
-          const active = i === currentSlide;
-          btn.classList.toggle('is-active', active);
-          btn.setAttribute('aria-selected', String(active));
-          if (active) restartProgressBar(btn);
-        });
-
-        syncVideoPlayback();
-
-        if (fromUser) {
-          pluckString(180 + currentSlide * 160, 40);
-          resetAutoAdvance();
-        }
-      }
-
-      function startAutoAdvance() {
-        if (REDUCED_MOTION || isPaused) return;
-        clearInterval(autoTimer);
-        autoTimer = setInterval(() => goToSlide(currentSlide + 1, false), AUTO_DELAY);
-      }
-
-      function resetAutoAdvance() {
-        clearInterval(autoTimer);
-        if (!isPaused && !REDUCED_MOTION) startAutoAdvance();
-      }
-
-      function setPaused(paused) {
-        isPaused = paused;
-        tabsWrap.classList.toggle('is-paused', paused);
-        if (paused) clearInterval(autoTimer);
-        else startAutoAdvance();
-      }
-
-      tabButtons.forEach((btn, i) => {
-        btn.addEventListener('click', () => goToSlide(i, true));
-        btn.addEventListener('keydown', (e) => {
-          if (e.key === 'ArrowRight') {
-            e.preventDefault();
-            const next = (i + 1) % tabButtons.length;
-            tabButtons[next].focus();
-            goToSlide(next, true);
-          } else if (e.key === 'ArrowLeft') {
-            e.preventDefault();
-            const prev = (i - 1 + tabButtons.length) % tabButtons.length;
-            tabButtons[prev].focus();
-            goToSlide(prev, true);
-          }
-        });
-      });
-
-      const showcaseWrap = $('.showcase-wrap');
-      showcaseWrap.addEventListener('pointerenter', () => setPaused(true));
-      showcaseWrap.addEventListener('pointerleave', () => setPaused(false));
-      showcaseWrap.addEventListener('focusin', () => setPaused(true));
-      showcaseWrap.addEventListener('focusout', (e) => {
-        if (!showcaseWrap.contains(e.relatedTarget)) setPaused(false);
-      });
-
-      document.addEventListener('visibilitychange', () => {
-        setPaused(document.hidden);
-        syncVideoPlayback();
-      });
-
-      // Touch swipe left/right on hero phone
-      let swipeStartX = 0, swipeStartY = 0, swiping = false;
-      heroPhone.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 1) return;
-        swipeStartX = e.touches[0].clientX;
-        swipeStartY = e.touches[0].clientY;
-        swiping = true;
-      }, { passive: true });
-
-      heroPhone.addEventListener('touchend', (e) => {
-        if (!swiping || !e.changedTouches.length) return;
-        swiping = false;
-        const dx = e.changedTouches[0].clientX - swipeStartX;
-        const dy = e.changedTouches[0].clientY - swipeStartY;
-        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
-          goToSlide(dx < 0 ? currentSlide + 1 : currentSlide - 1, true);
-        }
-      }, { passive: true });
-
-      startAutoAdvance();
 
       /* ========================================================================
          Interactive Play/Pause Inside Default Hero Player Preview
@@ -2824,6 +2551,111 @@
           item.classList.toggle('is-open', opening);
           trigger.setAttribute('aria-expanded', String(opening));
         });
+      });
+    
+      /* ===== Screen wheel (coverflow) ===== */
+      const wheel = $('#wheel'), wItems = $$('.wheel-item'), N = wItems.length;
+      const wrapN = (v) => (((v + N / 2) % N) + N) % N - N / 2;
+      const caption = $('#wheel-caption'), dots = $('#wheel-dots');
+      let pos = 0, goal = 0, raf = null, prevT = 0, shown = -1, drag = null, idle = null;
+      const gap = () => Math.max(180, wItems[0].offsetWidth) * 0.66;
+      function paint() {
+        const g = gap();
+        wItems.forEach((el, i) => {
+          const d = wrapN(i - pos), a = Math.abs(d), turn = Math.max(-1, Math.min(1, d));
+          el.style.transform = `translateX(${d * g * (1 - a * 0.06)}px) perspective(1200px) rotateY(${-turn * 22}deg) scale(${1 - a * 0.14})`;
+          el.style.zIndex = 100 - Math.round(a * 20);
+          el.style.opacity = a <= 2 ? 1 : Math.max(0, (2.5 - a) * 2);
+          el.style.setProperty('--dim', Math.min(a, 2) * 0.3);
+        });
+        const now = ((Math.round(pos) % N) + N) % N;
+        if (now !== shown) {
+          shown = now;
+          $('h3', caption).textContent = wItems[now].dataset.title;
+          $('p', caption).textContent = wItems[now].dataset.text;
+          if (caption.animate && !REDUCED_MOTION) caption.animate([{ opacity: 0 }, { opacity: 1 }], 350);
+          $$('button', dots).forEach((b, i) => b.setAttribute('aria-current', String(i === now)));
+        }
+      }
+      function tick(t) {
+        const dt = prevT ? Math.min(0.05, (t - prevT) / 1000) : 0.016;
+        prevT = t;
+        pos += (goal - pos) * (1 - Math.exp(-dt * 9));
+        if (Math.abs(goal - pos) < 0.001) pos = goal;
+        paint();
+        if (pos !== goal) raf = requestAnimationFrame(tick);
+        else { raf = null; prevT = 0; }
+      }
+      function moveTo(v) {
+        goal = v;
+        if (REDUCED_MOTION) { pos = v; paint(); }
+        else if (!raf) raf = requestAnimationFrame(tick);
+      }
+      const goItem = (i) => moveTo(Math.round(goal) + Math.round(wrapN(i - Math.round(goal))));
+      wItems.forEach((_, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Show screen ' + (i + 1));
+        b.onclick = () => goItem(i);
+        dots.appendChild(b);
+      });
+      $$('.wheel-nav > button').forEach((b) => { b.onclick = () => moveTo(Math.round(goal) + Number(b.dataset.step)); });
+      wheel.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); moveTo(Math.round(goal) + (e.key === 'ArrowRight' ? 1 : -1)); }
+      });
+      wheel.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        cancelAnimationFrame(raf); raf = null; prevT = 0; goal = pos;
+        drag = { x: e.clientX, from: pos, lastX: e.clientX, lastT: e.timeStamp, v: 0, moved: 0, item: e.target.closest('.wheel-item') };
+        wheel.setPointerCapture(e.pointerId);
+        wheel.classList.add('is-drag');
+      });
+      wheel.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const dt = e.timeStamp - drag.lastT;
+        if (dt > 0) drag.v = (e.clientX - drag.lastX) / dt;
+        drag.lastX = e.clientX; drag.lastT = e.timeStamp;
+        drag.moved = Math.max(drag.moved, Math.abs(e.clientX - drag.x));
+        pos = goal = drag.from - (e.clientX - drag.x) / gap();
+        paint();
+      });
+      function drop(e) {
+        if (!drag) return;
+        const d = drag; drag = null;
+        wheel.classList.remove('is-drag');
+        if (e.type === 'pointerup' && d.moved < 6 && d.item) { goItem(wItems.indexOf(d.item)); return; }
+        const fling = e.timeStamp - d.lastT < 100 ? Math.max(-1.4, Math.min(1.4, (-d.v * 180) / gap())) : 0;
+        moveTo(Math.round(pos + fling));
+      }
+      wheel.addEventListener('pointerup', drop);
+      wheel.addEventListener('pointercancel', drop);
+      wheel.addEventListener('wheel', (e) => {
+        const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+        if (Math.abs(dx) <= (e.shiftKey ? 0 : Math.abs(e.deltaY))) return;
+        e.preventDefault();
+        moveTo(goal + (dx * (e.deltaMode ? 30 : 1)) / (gap() * 1.5));
+        clearTimeout(idle);
+        idle = setTimeout(() => moveTo(Math.round(goal)), 160);
+      }, { passive: false });
+      window.addEventListener('resize', paint);
+      paint();
+    
+      /* ===== Hero record ===== */
+      const vinyl = $('#vinyl');
+      let angle = 0, speed = 70, last = 0;
+      function spin(t) {
+        const dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
+        last = t;
+        speed += (70 - speed) * Math.min(1, dt * 1.2);
+        angle = (angle + speed * dt) % 360;
+        vinyl.style.transform = `rotate(${angle}deg)`;
+        requestAnimationFrame(spin);
+      }
+      if (!REDUCED_MOTION) requestAnimationFrame(spin);
+      $('#deck').addEventListener('click', () => {
+        speed = 300;
+        unlockAudio();
+        [120, 420, 640, 300].forEach((x, i) => setTimeout(() => playGuitarNote(x), 90 + i * 210));
       });
     })();
   </script>
