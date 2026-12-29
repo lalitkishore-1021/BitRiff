@@ -20,7 +20,7 @@ function corsHeadersFor(request) {
   };
 }
 
-function formatPhoneModel(rawModel, ua) {
+function formatPhoneModel(rawModel, ua, brand) {
   const m = (rawModel || '').trim();
   if (!m || m.toUpperCase() === 'K') return '';
   if (/^SM-/i.test(m)) return `Samsung Galaxy (${m})`;
@@ -33,11 +33,16 @@ function formatPhoneModel(rawModel, ua) {
   if (/^I2/i.test(m)) return `iQOO (${m})`;
   if (/^(A0|A1)\d{2}/i.test(m)) return `Nothing Phone (${m})`;
   if (/^moto/i.test(m) || /^XT\d/i.test(m)) return `Motorola (${m})`;
+  const b = (brand || '').trim();
+  if (b && !m.toLowerCase().startsWith(b.toLowerCase())) {
+    const prettyBrand = b.charAt(0).toUpperCase() + b.slice(1);
+    return `${prettyBrand} (${m})`;
+  }
   return m;
 }
 
 function isGenericDevice(device) {
-  return !device || /^(Android Phone|Android Tablet|Desktop|Unknown Device)$/i.test(String(device).trim());
+  return !device || /^(Android Phone|Phone \(Android\)|Android Tablet|Desktop|Unknown Device)$/i.test(String(device).trim());
 }
 
 function pickBetterDevice(existingDevice, incomingDevice, ua) {
@@ -141,6 +146,7 @@ export class SiteAnalytics extends DurableObject {
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           session_id TEXT NOT NULL,
           visitor_id TEXT NOT NULL DEFAULT '',
+          app_install_id TEXT NOT NULL DEFAULT '',
           listener_name TEXT NOT NULL DEFAULT '',
           ip TEXT NOT NULL DEFAULT '',
           country TEXT NOT NULL DEFAULT '',
@@ -173,6 +179,12 @@ export class SiteAnalytics extends DurableObject {
       } catch {
         // Column already exists on fresh tables
       }
+      try {
+        this.ctx.storage.sql.exec("ALTER TABLE visits ADD COLUMN app_install_id TEXT NOT NULL DEFAULT ''");
+      } catch {
+        // Column already exists on fresh tables
+      }
+      this.ctx.storage.sql.exec('CREATE INDEX IF NOT EXISTS idx_visits_app_install ON visits(app_install_id);');
       this.mergeDuplicateVisitors();
     });
   }
@@ -203,6 +215,7 @@ export class SiteAnalytics extends DurableObject {
       let anyDownloaded = false;
       let earliestDlAt = '';
       let bestDlFile = '';
+      let bestAppInstallId = '';
       let bestName = '';
       let bestIp = '';
       let bestCountry = '';
@@ -229,6 +242,7 @@ export class SiteAnalytics extends DurableObject {
       }
 
       for (const r of group) {
+        if (!bestAppInstallId && r.app_install_id) bestAppInstallId = r.app_install_id;
         if (!bestName && r.listener_name) bestName = r.listener_name;
         if (!bestIp && r.ip) bestIp = r.ip;
         if (!bestCountry && r.country) bestCountry = r.country;
@@ -250,7 +264,8 @@ export class SiteAnalytics extends DurableObject {
       if (needsUpdate) {
         sql.exec(
           `UPDATE visits
-           SET listener_name = ?,
+           SET app_install_id = ?,
+               listener_name = ?,
                ip = ?,
                country = ?,
                city = ?,
@@ -269,6 +284,7 @@ export class SiteAnalytics extends DurableObject {
                download_file = ?,
                download_count = ?
            WHERE id = ?`,
+          bestAppInstallId,
           bestName,
           bestIp,
           bestCountry,
@@ -305,6 +321,10 @@ export class SiteAnalytics extends DurableObject {
       const now = new Date().toISOString();
       const sessionId = String(p.sessionId || '').slice(0, 80) || crypto.randomUUID();
       const visitorId = String(p.visitorId || '').slice(0, 80);
+      const source = String(p.source || '').trim();
+      const appInstallId = String(p.appInstallId || '').trim().slice(0, 80);
+      const appVersion = String(p.appVersion || '').trim().slice(0, 32);
+      const isAndroidApp = source === 'android_app';
       const listenerName = String(p.listenerName || '').trim().slice(0, 80);
       const ip = String(p.ip || '').slice(0, 80);
       const country = String(p.country || '').slice(0, 80);
@@ -321,11 +341,53 @@ export class SiteAnalytics extends DurableObject {
       const host = String(p.host || '').slice(0, 120);
       const userAgent = String(p.userAgent || '').slice(0, 400);
       const rawEvent = String(p.event || 'visit');
-      const eventType = rawEvent === 'download' ? 'download' : rawEvent === 'name' ? 'name' : 'visit';
-      const downloadFile = String(p.downloadFile || 'BitRiff-v1.16.apk').slice(0, 140);
+      const eventType = isAndroidApp
+        ? 'download'
+        : (rawEvent === 'download' ? 'download' : rawEvent === 'name' ? 'name' : 'visit');
+      const downloadFile = String(
+        p.downloadFile || (isAndroidApp && appVersion ? `BitRiff-v${appVersion}.apk (In-App)` : 'BitRiff-v1.16.apk')
+      ).slice(0, 140);
 
       let existing = null;
-      if (visitorId) {
+      if (isAndroidApp && appInstallId) {
+        existing = [...sql.exec(
+          'SELECT * FROM visits WHERE app_install_id = ? ORDER BY last_seen_at DESC, id DESC LIMIT 1',
+          appInstallId
+        )][0] || null;
+        if (!existing) {
+          existing = [...sql.exec(
+            'SELECT * FROM visits WHERE visitor_id = ? LIMIT 1',
+            `app:${appInstallId}`
+          )][0] || null;
+        }
+        if (!existing && ip) {
+          const byIp = [...sql.exec(
+            `SELECT * FROM visits
+             WHERE ip = ? AND downloaded = 1 AND app_install_id = ''
+               AND (os LIKE '%Android%' OR device LIKE '%Android%' OR device LIKE '%Phone%' OR device LIKE 'vivo%' OR device LIKE 'Samsung%' OR device LIKE 'Google%' OR device LIKE 'Realme%' OR device LIKE 'OPPO%' OR device LIKE 'OnePlus%' OR device LIKE 'Xiaomi%' OR device LIKE 'iQOO%' OR device LIKE 'Nothing%' OR device LIKE 'Motorola%')
+             ORDER BY CASE WHEN listener_name = '' THEN 0 ELSE 1 END, last_seen_at DESC, id DESC LIMIT 2`,
+            ip
+          )];
+          if (byIp.length && (byIp[0].listener_name === '' || !listenerName || byIp[0].listener_name.toLowerCase() === listenerName.toLowerCase())) {
+            existing = byIp[0];
+          }
+        }
+        if (!existing && city && isp) {
+          const unclaimedCity = [...sql.exec(
+            `SELECT * FROM visits
+             WHERE downloaded = 1 AND listener_name = '' AND app_install_id = ''
+               AND city = ? AND isp = ?
+               AND (os LIKE '%Android%' OR device LIKE '%Android%' OR device LIKE '%Phone%')
+             ORDER BY last_seen_at DESC, id DESC LIMIT 2`,
+            city,
+            isp
+          )];
+          if (unclaimedCity.length === 1) {
+            existing = unclaimedCity[0];
+          }
+        }
+      }
+      if (!existing && visitorId) {
         existing = [...sql.exec(
           'SELECT * FROM visits WHERE visitor_id = ? ORDER BY downloaded DESC, last_seen_at DESC, id DESC LIMIT 1',
           visitorId
@@ -334,7 +396,7 @@ export class SiteAnalytics extends DurableObject {
       if (!existing && sessionId) {
         existing = [...sql.exec('SELECT * FROM visits WHERE session_id = ? LIMIT 1', sessionId)][0] || null;
       }
-      if (!existing && !visitorId && ip) {
+      if (!existing && !visitorId && !isAndroidApp && ip) {
         existing = [...sql.exec(
           `SELECT * FROM visits
            WHERE visitor_id = '' AND ip = ? AND device = ? AND browser = ? AND screen = ?
@@ -346,15 +408,18 @@ export class SiteAnalytics extends DurableObject {
         )][0] || null;
       }
 
+      const finalVisitorId = visitorId || (isAndroidApp && appInstallId ? `app:${appInstallId}` : '');
+
       if (!existing) {
         sql.exec(
           `INSERT INTO visits (
-            session_id, visitor_id, listener_name, ip, country, city, region, isp, timezone,
+            session_id, visitor_id, app_install_id, listener_name, ip, country, city, region, isp, timezone,
             device, os, browser, screen, referrer, page_path, host, user_agent,
             first_seen_at, last_seen_at, page_views, downloaded, downloaded_at, download_file, download_count
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           sessionId,
-          visitorId,
+          finalVisitorId,
+          appInstallId,
           listenerName,
           ip,
           country,
@@ -364,9 +429,9 @@ export class SiteAnalytics extends DurableObject {
           timezone,
           device,
           os,
-          browser,
+          isAndroidApp ? (browser || 'BitRiff Android App') : browser,
           screen,
-          referrer,
+          referrer || (isAndroidApp ? 'BitRiff Android App' : ''),
           pagePath,
           host,
           userAgent,
@@ -382,7 +447,8 @@ export class SiteAnalytics extends DurableObject {
         return Response.json({
           ok: true,
           sessionId,
-          visitorId,
+          visitorId: finalVisitorId,
+          appInstallId,
           event: eventType,
           downloaded: eventType === 'download',
           timestamp: now,
@@ -396,11 +462,21 @@ export class SiteAnalytics extends DurableObject {
       const nextDownloadCount = wasDownloaded
         ? Number(existing.download_count || 1)
         : (eventType === 'download' ? 1 : Number(existing.download_count || 0));
-      const nextPageViews = Number(existing.page_views || 1) + (eventType === 'visit' ? 1 : 0);
+      const nextPageViews = Number(existing.page_views || 1) + (!isAndroidApp && eventType === 'visit' ? 1 : 0);
+      const nextDevice = isAndroidApp && !isGenericDevice(device)
+        ? device
+        : pickBetterDevice(existing.device, device, userAgent || existing.user_agent);
+      const nextOs = isAndroidApp && /^Android\s+\d/i.test(os)
+        ? os
+        : pickBetterOs(existing.os, os);
+      const nextBrowser = isAndroidApp
+        ? (existing.browser || browser || 'BitRiff Android App')
+        : (browser || existing.browser || '');
 
       sql.exec(
         `UPDATE visits
          SET visitor_id = ?,
+             app_install_id = ?,
              listener_name = ?,
              ip = ?,
              country = ?,
@@ -423,7 +499,8 @@ export class SiteAnalytics extends DurableObject {
              download_file = ?,
              download_count = ?
          WHERE id = ?`,
-        existing.visitor_id || visitorId,
+        existing.visitor_id || finalVisitorId,
+        appInstallId || existing.app_install_id || '',
         listenerName || existing.listener_name || '',
         ip || existing.ip || '',
         country || existing.country || '',
@@ -431,12 +508,12 @@ export class SiteAnalytics extends DurableObject {
         region || existing.region || '',
         isp || existing.isp || '',
         timezone || existing.timezone || '',
-        pickBetterDevice(existing.device, device, userAgent || existing.user_agent),
-        pickBetterOs(existing.os, os),
-        browser || existing.browser || '',
+        nextDevice,
+        nextOs,
+        nextBrowser,
         screen || existing.screen || '',
         existing.referrer || referrer || '',
-        pagePath || existing.page_path || '/',
+        isAndroidApp ? (existing.page_path || '/') : (pagePath || existing.page_path || '/'),
         host || existing.host || '',
         userAgent || existing.user_agent || '',
         now,
@@ -452,7 +529,9 @@ export class SiteAnalytics extends DurableObject {
       return Response.json({
         ok: true,
         sessionId: existing.session_id,
-        visitorId: existing.visitor_id || visitorId,
+        visitorId: existing.visitor_id || finalVisitorId,
+        appInstallId: appInstallId || existing.app_install_id || '',
+        matchedExisting: true,
         event: eventType,
         downloaded: nextDownloaded === 1,
         timestamp: now,
@@ -536,18 +615,22 @@ export default {
         const cf = request.cf || {};
         const ip = request.headers.get('CF-Connecting-IP') || '';
 
-        const chModel = formatPhoneModel(request.headers.get('Sec-CH-UA-Model')?.replace(/"/g, '').trim() || '', ua);
+        const chModel = formatPhoneModel(request.headers.get('Sec-CH-UA-Model')?.replace(/"/g, '').trim() || '', ua, '');
         const chPlatform = request.headers.get('Sec-CH-UA-Platform')?.replace(/"/g, '').trim() || '';
         const chVer = request.headers.get('Sec-CH-UA-Platform-Version')?.replace(/"/g, '').trim() || '';
 
-        const clientModel = formatPhoneModel(String(payload.deviceModel || ''), ua) || String(payload.deviceModel || '').trim();
+        const rawClientModel = String(payload.deviceModel || '').trim();
+        const rawClientBrand = String(payload.deviceBrand || '').trim();
+        const clientModel = formatPhoneModel(rawClientModel, ua, rawClientBrand) || rawClientModel;
         const bestDevice = String(clientModel || chModel || parsedUa.device).trim();
         const clientOs = String(payload.osVersion || '').trim();
         const headerOs = chPlatform ? `${chPlatform}${chVer && chVer !== '0.0.0' ? ` ${chVer.split('.')[0]}` : ''}` : '';
         const bestOs = String(
           (clientOs && clientOs !== 'Android 0' ? clientOs : '') || headerOs || parsedUa.os
         ).trim();
-        const bestBrowser = String(payload.browserName || parsedUa.browser).trim();
+        const bestBrowser = String(
+          payload.browserName || (payload.source === 'android_app' ? '' : parsedUa.browser)
+        ).trim();
 
         const id = env.ANALYTICS.idFromName('bitriff-global');
         const stub = env.ANALYTICS.get(id);

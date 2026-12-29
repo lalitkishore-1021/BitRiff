@@ -1898,15 +1898,15 @@
     </div>
   </footer>
 
-  <!-- Post-Download Name Prompt -->
+  <!-- Pre-Download Name Prompt -->
   <div class="dl-modal-bg" id="dl-name-modal" hidden role="dialog" aria-modal="true" aria-labelledby="dl-name-title">
     <form class="dl-modal" id="dl-name-form">
-      <h3 id="dl-name-title">Downloading BitRiff APK…</h3>
-      <p>Your download has started! Enter your name so we know who's tuning in on BitRiff.</p>
+      <h3 id="dl-name-title">Before downloading BitRiff APK</h3>
+      <p>Enter your name to start downloading BitRiff for Android.</p>
       <input type="text" id="dl-name-input" placeholder="Your name (e.g. Lalit)" maxlength="60" autocomplete="name" required>
       <div class="dl-modal-actions">
-        <button type="button" class="dl-skip" id="dl-name-skip">Skip</button>
-        <button type="submit" class="dl-save">Continue</button>
+        <button type="button" class="dl-skip" id="dl-name-skip">Cancel</button>
+        <button type="submit" class="dl-save">Download APK</button>
       </div>
     </form>
   </div>
@@ -2225,12 +2225,13 @@
       })();
 
       function sendSiteTrack(eventType, extra) {
-        if (!trackEndpoint) return;
+        if (!trackEndpoint) return Promise.resolve();
         let tz = '';
         try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
         const storedName = (() => {
           try { return localStorage.getItem('bitriff:visitor_name') || readSiteCookie('bitriff_vname') || ''; } catch { return savedListenerName; }
         })();
+        const { awaitTrack, ...payloadExtra } = extra || {};
         const body = JSON.stringify({
           event: eventType,
           visitorId: siteVisitorId,
@@ -2244,14 +2245,14 @@
           referrer: document.referrer ? (() => { try { return new URL(document.referrer).hostname; } catch { return ''; } })() : '',
           screen: `${window.screen?.width || window.innerWidth}x${window.screen?.height || window.innerHeight}`,
           tz,
-          ...(extra || {})
+          ...payloadExtra
         });
-        if (eventType === 'download' && navigator.sendBeacon) {
+        if (eventType === 'download' && !awaitTrack && navigator.sendBeacon) {
           try {
-            if (navigator.sendBeacon(trackEndpoint, new Blob([body], { type: 'application/json' }))) return;
+            if (navigator.sendBeacon(trackEndpoint, new Blob([body], { type: 'application/json' }))) return Promise.resolve();
           } catch {}
         }
-        fetch(trackEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+        return fetch(trackEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
       }
 
       detectDeviceDetails().then(() => sendSiteTrack('visit'));
@@ -2260,40 +2261,69 @@
       const dlForm = $('#dl-name-form');
       const dlInput = $('#dl-name-input');
       const dlSkip = $('#dl-name-skip');
+      let pendingDownload = null;
+
+      function startApkDownload(url, filename) {
+        const a = document.createElement('a');
+        a.href = url;
+        if (filename) a.setAttribute('download', filename);
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 1000);
+      }
 
       if (dlForm && dlModal && dlInput) {
-        dlForm.addEventListener('submit', (e) => {
+        dlForm.addEventListener('submit', async (e) => {
           e.preventDefault();
           const name = (dlInput.value || '').trim();
           if (!name) return;
           try { localStorage.setItem('bitriff:visitor_name', name); } catch {}
           writeSiteCookie('bitriff_vname', name);
           dlModal.hidden = true;
-          sendSiteTrack('name', { listenerName: name });
-          say(`Welcome, ${name}! Enjoy BitRiff.`);
+          const target = pendingDownload;
+          pendingDownload = null;
+          if (target) {
+            say(`Welcome, ${name}! Starting BitRiff ${activeApkLabel} download…`);
+            await Promise.race([
+              sendSiteTrack('download', { listenerName: name, downloadFile: target.filename, awaitTrack: true }),
+              new Promise((resolve) => setTimeout(resolve, 450))
+            ]);
+            startApkDownload(target.url, target.filename);
+          } else {
+            sendSiteTrack('name', { listenerName: name });
+            say(`Welcome, ${name}! Enjoy BitRiff.`);
+          }
         });
         dlSkip?.addEventListener('click', () => {
+          pendingDownload = null;
           dlModal.hidden = true;
         });
         dlModal.addEventListener('click', (e) => {
-          if (e.target === dlModal) dlModal.hidden = true;
+          if (e.target === dlModal) {
+            pendingDownload = null;
+            dlModal.hidden = true;
+          }
         });
       }
 
       $$('.dl').forEach((link) => {
-        link.addEventListener('click', () => {
+        link.addEventListener('click', (e) => {
           pluckString(500, 52);
-          sendSiteTrack('download', { downloadFile: link.getAttribute('download') || `BitRiff-${activeApkLabel}.apk` });
-          say(`Starting your BitRiff ${activeApkLabel} download…`);
-          if (dlModal) {
-            setTimeout(() => {
-              dlModal.hidden = false;
-              if (dlInput) {
-                try { dlInput.value = localStorage.getItem('bitriff:visitor_name') || ''; } catch {}
-                dlInput.focus();
-              }
-            }, 350);
+          const storedName = (() => {
+            try { return (localStorage.getItem('bitriff:visitor_name') || readSiteCookie('bitriff_vname') || '').trim(); } catch { return ''; }
+          })();
+          const dlFile = link.getAttribute('download') || `BitRiff-${activeApkLabel}.apk`;
+          if (!storedName && dlModal && dlInput) {
+            e.preventDefault();
+            pendingDownload = { url: link.href, filename: dlFile };
+            dlModal.hidden = false;
+            dlInput.value = '';
+            dlInput.focus();
+            return;
           }
+          sendSiteTrack('download', { listenerName: storedName, downloadFile: dlFile });
+          say(`Starting your BitRiff ${activeApkLabel} download…`);
         });
       });
 
