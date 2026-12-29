@@ -345,7 +345,7 @@ export class SiteAnalytics extends DurableObject {
         ? 'download'
         : (rawEvent === 'download' ? 'download' : rawEvent === 'name' ? 'name' : 'visit');
       const downloadFile = String(
-        p.downloadFile || (isAndroidApp && appVersion ? `BitRiff-v${appVersion}.apk (In-App)` : 'BitRiff-v1.16.apk')
+        p.downloadFile || (isAndroidApp && appVersion ? `BitRiff-v${appVersion}.apk (In-App)` : 'BitRiff-v1.17.apk')
       ).slice(0, 140);
 
       let existing = null;

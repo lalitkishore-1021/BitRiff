@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Accept-CH" content="Sec-CH-UA-Model, Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List">
-  <title>BitRiff (Bit Riff) — Official Music Player App for Android (Download APK v1.16)</title>
-  <meta name="description" content="Download BitRiff (Bit Riff) for Android (official APK v1.16). A dark OLED music app with muted background music videos, synced lyrics, custom playlists, offline downloads, and local audio.">
+  <title>BitRiff (Bit Riff) — Official Music Player App for Android (Download APK v1.17)</title>
+  <meta name="description" content="Download BitRiff (Bit Riff) for Android (official APK v1.17). A dark OLED music app with muted background music videos, synced lyrics, custom playlists, offline downloads, and local audio.">
   <meta name="keywords" content="BitRiff, Bit Riff, bitriff, bit riff, Bitriff, BitRiff app, Bit Riff app, BitRiff for Android, BitRiff APK, BitRiff download, BitRiff music player">
   <meta name="author" content="BitRiff">
   <meta name="application-name" content="BitRiff">
@@ -34,7 +34,7 @@
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="BitRiff for Android — Official Music App &amp; APK">
-  <meta name="twitter:description" content="Download BitRiff v1.16 for Android: automatic muted music videos, synced lyrics, playlists, offline downloads, and local files.">
+  <meta name="twitter:description" content="Download BitRiff v1.17 for Android: automatic muted music videos, synced lyrics, playlists, offline downloads, and local files.">
   <meta name="twitter:image" content="https://bit.rifff.workers.dev/website-assets/og-bitriff.jpg">
 
   <!-- Structured Data for Google Search (SoftwareApplication, WebSite & FAQPage) -->
@@ -56,10 +56,10 @@
         "alternateName": ["Bit Riff", "bitriff", "bit riff", "Bitriff", "BitRiff for Android", "BitRiff Music App"],
         "applicationCategory": "MusicApplication",
         "operatingSystem": "Android 8.0+",
-        "softwareVersion": "1.16",
+        "softwareVersion": "1.17",
         "url": "https://bit.rifff.workers.dev/",
-        "downloadUrl": "https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.16.apk",
-        "releaseNotes": "https://github.com/lalitkishore-1021/BitRiff/releases/tag/v1.16",
+        "downloadUrl": "https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.17.apk",
+        "releaseNotes": "https://github.com/lalitkishore-1021/BitRiff/releases/tag/v1.17",
         "description": "BitRiff is a dark Android music player with muted background music videos, synced lyrics, playlists, search, offline downloads, and in-app updates.",
         "image": "https://bit.rifff.workers.dev/website-assets/icon-512.png",
         "screenshot": [
@@ -1726,7 +1726,7 @@
       <div class="hero-copy">
         <div class="eyebrow mono">
           <span class="eyebrow-dot" aria-hidden="true"></span>
-          <span>BITRIFF FOR ANDROID · V1.16 APK</span>
+          <span>BITRIFF FOR ANDROID · V1.17 APK</span>
         </div>
 
         <h1 id="hero-title">Press play on your <em>kind of day.</em></h1>
@@ -1744,7 +1744,7 @@
             </svg>
             <span>Download for Android</span>
           </a>
-          <small class="apk-meta mono size">BitRiff v1.16 · Android APK · Direct install</small>
+          <small class="apk-meta mono size">BitRiff v1.17 · Android APK · Direct install</small>
         </div>
       </div>
 
@@ -1922,7 +1922,7 @@
          Configuration — Drop in your APK, real app videos (.mp4/.webm), or screenshots
          ======================================================================== */
       const APK = 'BitRiff.apk';
-      const FALLBACK_APK = 'https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.16.apk';
+      const FALLBACK_APK = 'https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.17.apk';
       const SOURCE = 'https://github.com/lalitkishore-1021/BitRiff'; // Official BitRiff Releases repository
       const VIDEO_TOP_CROP = 0; // Set e.g. 28 to tuck recorded Android status bar behind the punch-hole
 
@@ -2101,7 +2101,7 @@
          ======================================================================== */
       const isLocalHost = ['127.0.0.1', 'localhost', ''].includes(location.hostname);
       let activeApkUrl = isLocalHost ? APK : FALLBACK_APK;
-      let activeApkLabel = 'v1.16';
+      let activeApkLabel = 'v1.17';
 
       function applyDownloadTarget(url, filename, verText, mbText) {
         activeApkUrl = url;
@@ -2115,7 +2115,7 @@
 
       applyDownloadTarget(
         activeApkUrl,
-        isLocalHost ? APK : 'BitRiff-v1.16.apk',
+        isLocalHost ? APK : 'BitRiff-v1.17.apk',
         activeApkLabel,
         isLocalHost ? '' : '86.7'
       );
@@ -2333,15 +2333,15 @@
             .then((res) => {
               const type = res.headers.get('content-type') || '';
               if (!res.ok || type.includes('text/html')) {
-                applyDownloadTarget(FALLBACK_APK, 'BitRiff-v1.16.apk', 'v1.16', '86.7');
+                applyDownloadTarget(FALLBACK_APK, 'BitRiff-v1.17.apk', 'v1.17', '86.7');
                 return;
               }
               const bytes = Number(res.headers.get('content-length'));
               const mb = bytes > 0 ? (bytes / 1048576).toFixed(1) : '';
-              applyDownloadTarget(APK, APK, 'v1.16', mb);
+              applyDownloadTarget(APK, APK, 'v1.17', mb);
             })
             .catch(() => {
-              applyDownloadTarget(FALLBACK_APK, 'BitRiff-v1.16.apk', 'v1.16', '86.7');
+              applyDownloadTarget(FALLBACK_APK, 'BitRiff-v1.17.apk', 'v1.17', '86.7');
             });
         } else {
           fetch('https://api.github.com/repos/lalitkishore-1021/BitRiff/releases/latest', {
@@ -2354,7 +2354,7 @@
                 a && a.name && /^BitRiff-v[^_]+\.apk$/i.test(a.name) && a.state === 'uploaded'
               );
               if (!universal || !universal.browser_download_url) return;
-              activeApkLabel = release.tag_name || 'v1.16';
+              activeApkLabel = release.tag_name || 'v1.17';
               const mb = universal.size > 0 ? (universal.size / 1048576).toFixed(1) : '86.7';
               applyDownloadTarget(universal.browser_download_url, universal.name, activeApkLabel, mb);
             })

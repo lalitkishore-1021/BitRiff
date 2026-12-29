@@ -17,7 +17,7 @@
     <img src="website-assets/official-website-badge.png" alt="BitRiff Official Website" height="56">
   </a>
   &nbsp;&nbsp;
-  <a href="https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.16.apk">
+  <a href="https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.17.apk">
     <img src="website-assets/available-on-android.png" alt="Available on Android — Download BitRiff APK" height="56">
   </a>
 </p>
@@ -46,14 +46,14 @@
 
 ---
 
-## Download (`v1.16` &middot; Android 8.0+)
+## Download (`v1.17` &middot; Android 8.0+)
 
 | Package | Best For | File Size | Direct Download |
 | :--- | :--- | :---: | :--- |
-| **Universal APK** | Any Android device | 86.7 MB | [BitRiff-v1.16.apk](https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.16.apk) |
-| **ARM64 Split** | Modern 64-bit phones *(Recommended)* | 48.4 MB | [BitRiff-v1.16_arm64-v8a.apk](https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.16_arm64-v8a.apk) |
-| **ARMv7 Split** | Older 32-bit Android devices | 42.2 MB | [BitRiff-v1.16_armeabi-v7a.apk](https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.16_armeabi-v7a.apk) |
-| **x86_64 Split** | Android emulators &amp; ChromeOS | 50.8 MB | [BitRiff-v1.16_x86_64.apk](https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.16_x86_64.apk) |
+| **Universal APK** | Any Android device | 86.7 MB | [BitRiff-v1.17.apk](https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.17.apk) |
+| **ARM64 Split** | Modern 64-bit phones *(Recommended)* | 48.4 MB | [BitRiff-v1.17_arm64-v8a.apk](https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.17_arm64-v8a.apk) |
+| **ARMv7 Split** | Older 32-bit Android devices | 42.2 MB | [BitRiff-v1.17_armeabi-v7a.apk](https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.17_armeabi-v7a.apk) |
+| **x86_64 Split** | Android emulators &amp; ChromeOS | 50.8 MB | [BitRiff-v1.17_x86_64.apk](https://github.com/lalitkishore-1021/BitRiff/releases/latest/download/BitRiff-v1.17_x86_64.apk) |
 
 ### Quick Install
 1. Visit the **[BitRiff Download Page](https://bit.rifff.workers.dev/)** or grab an APK above on your Android phone.
