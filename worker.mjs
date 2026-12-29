@@ -20,6 +20,22 @@ function corsHeadersFor(request) {
   };
 }
 
+function formatPhoneModel(rawModel, ua) {
+  const m = (rawModel || '').trim();
+  if (!m || m.toUpperCase() === 'K') return '';
+  if (/^SM-/i.test(m)) return `Samsung Galaxy (${m})`;
+  if (/^Pixel/i.test(m)) return `Google ${m}`;
+  if (/^RMX/i.test(m)) return `Realme (${m})`;
+  if (/^CPH/i.test(m)) return /OnePlus/i.test(ua || '') ? `OnePlus (${m})` : `OPPO / OnePlus (${m})`;
+  if (/^(LE|NE|KB|GM|HD|IN|DN|MT|EB|IV|AC|PG|DE|PH)\d{4}/i.test(m)) return `OnePlus (${m})`;
+  if (/^(M2|2[1-6]\d{2}|23\d{2}|24\d{2})/i.test(m)) return `Xiaomi / Redmi (${m})`;
+  if (/^V2/i.test(m)) return `vivo (${m})`;
+  if (/^I2/i.test(m)) return `iQOO (${m})`;
+  if (/^(A0|A1)\d{2}/i.test(m)) return `Nothing Phone (${m})`;
+  if (/^moto/i.test(m) || /^XT\d/i.test(m)) return `Motorola (${m})`;
+  return m;
+}
+
 function parseUserAgent(ua) {
   const s = ua || '';
   let os = 'Unknown OS';
@@ -27,12 +43,14 @@ function parseUserAgent(ua) {
   let browser = 'Unknown Browser';
 
   if (/android/i.test(s)) {
+    const isReduced = /Android\s+10;\s*K\b/i.test(s);
     const m = s.match(/Android\s+([0-9.]+)/i);
-    os = m ? `Android ${m[1]}` : 'Android';
+    os = isReduced ? 'Android' : (m ? `Android ${m[1]}` : 'Android');
     const modelMatch = s.match(/Android\s+[^;)]+;\s*([^;)]+?)(?:\s+Build\/|;|\))/i);
     const rawModel = modelMatch ? modelMatch[1].trim() : '';
-    if (rawModel && rawModel.toUpperCase() !== 'K' && !/wv|mobile/i.test(rawModel)) {
-      device = rawModel;
+    const prettyModel = formatPhoneModel(rawModel, s);
+    if (prettyModel && !/wv|mobile/i.test(rawModel)) {
+      device = prettyModel;
     } else {
       device = /tablet|ipad|sm-t|tab/i.test(s) ? 'Android Tablet' : 'Android Phone';
     }
@@ -358,13 +376,16 @@ export default {
         const cf = request.cf || {};
         const ip = request.headers.get('CF-Connecting-IP') || '';
 
-        const chModel = request.headers.get('Sec-CH-UA-Model')?.replace(/"/g, '').trim() || '';
+        const chModel = formatPhoneModel(request.headers.get('Sec-CH-UA-Model')?.replace(/"/g, '').trim() || '', ua);
         const chPlatform = request.headers.get('Sec-CH-UA-Platform')?.replace(/"/g, '').trim() || '';
         const chVer = request.headers.get('Sec-CH-UA-Platform-Version')?.replace(/"/g, '').trim() || '';
 
-        const bestDevice = String(payload.deviceModel || chModel || parsedUa.device).trim();
+        const clientModel = formatPhoneModel(String(payload.deviceModel || ''), ua) || String(payload.deviceModel || '').trim();
+        const bestDevice = String(clientModel || chModel || parsedUa.device).trim();
+        const clientOs = String(payload.osVersion || '').trim();
+        const headerOs = chPlatform ? `${chPlatform}${chVer && chVer !== '0.0.0' ? ` ${chVer.split('.')[0]}` : ''}` : '';
         const bestOs = String(
-          payload.osVersion || (chPlatform ? `${chPlatform}${chVer ? ` ${chVer}` : ''}` : parsedUa.os)
+          (clientOs && clientOs !== 'Android 0' ? clientOs : '') || headerOs || parsedUa.os
         ).trim();
         const bestBrowser = String(payload.browserName || parsedUa.browser).trim();
 

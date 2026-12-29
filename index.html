@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Accept-CH" content="Sec-CH-UA-Model, Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List">
   <title>BitRiff (Bit Riff) — Official Music Player App for Android (Download APK v1.16)</title>
   <meta name="description" content="Download BitRiff (Bit Riff) for Android (official APK v1.16). A dark OLED music app with muted background music videos, synced lyrics, custom playlists, offline downloads, and local audio.">
   <meta name="keywords" content="BitRiff, Bit Riff, bitriff, bit riff, Bitriff, BitRiff app, Bit Riff app, BitRiff for Android, BitRiff APK, BitRiff download, BitRiff music player">
@@ -2155,14 +2156,29 @@
         }
         let deviceModel = '';
         let osVersion = '';
+        function friendlyModelName(raw) {
+          const m = (raw || '').trim();
+          if (!m || m.toUpperCase() === 'K') return '';
+          if (/^SM-/i.test(m)) return `Samsung Galaxy (${m})`;
+          if (/^Pixel/i.test(m)) return `Google ${m}`;
+          if (/^RMX/i.test(m)) return `Realme (${m})`;
+          if (/^CPH/i.test(m)) return /OnePlus/i.test(ua) ? `OnePlus (${m})` : `OPPO / OnePlus (${m})`;
+          if (/^(LE|NE|KB|GM|HD|IN|DN|MT|EB|IV|AC|PG|DE|PH)\d{4}/i.test(m)) return `OnePlus (${m})`;
+          if (/^(M2|2[1-6]\d{2}|23\d{2}|24\d{2})/i.test(m)) return `Xiaomi / Redmi (${m})`;
+          if (/^V2/i.test(m)) return `vivo (${m})`;
+          if (/^I2/i.test(m)) return `iQOO (${m})`;
+          if (/^(A0|A1)\d{2}/i.test(m)) return `Nothing Phone (${m})`;
+          if (/^moto/i.test(m) || /^XT\d/i.test(m)) return `Motorola (${m})`;
+          return m;
+        }
         if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
           try {
             const hi = await navigator.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion', 'fullVersionList']);
-            if (hi.model) deviceModel = hi.model.trim();
+            if (hi.model) deviceModel = friendlyModelName(hi.model) || hi.model.trim();
             if (hi.platform) {
-              const ver = hi.platformVersion ? parseInt(String(hi.platformVersion).split('.')[0], 10) : 0;
-              if (hi.platform === 'Windows') osVersion = ver >= 13 ? 'Windows 11' : 'Windows 10/11';
-              else if (hi.platform === 'Android') osVersion = hi.platformVersion ? `Android ${String(hi.platformVersion).split('.')[0]}` : 'Android';
+              const verNum = hi.platformVersion ? parseInt(String(hi.platformVersion).split('.')[0], 10) : 0;
+              if (hi.platform === 'Windows') osVersion = verNum >= 13 ? 'Windows 11' : 'Windows 10/11';
+              else if (hi.platform === 'Android') osVersion = verNum > 0 ? `Android ${verNum}` : 'Android';
               else osVersion = hi.platformVersion ? `${hi.platform} ${hi.platformVersion}` : hi.platform;
             }
             if (!browserName && Array.isArray(hi.fullVersionList)) {
@@ -2175,7 +2191,8 @@
           if (/Android/i.test(ua)) {
             const m = ua.match(/Android\s+[^;)]+;\s*([^;)]+?)(?:\s+Build\/|;|\))/i);
             const raw = m ? m[1].trim() : '';
-            deviceModel = (raw && raw.toUpperCase() !== 'K' && !/wv|mobile/i.test(raw)) ? raw : 'Android Phone';
+            const named = friendlyModelName(raw);
+            deviceModel = (named && !/wv|mobile/i.test(raw)) ? named : 'Android Phone';
           } else if (/iPhone/i.test(ua)) deviceModel = 'Apple iPhone';
           else if (/iPad/i.test(ua)) deviceModel = 'Apple iPad';
           else if (/Macintosh|Mac OS X/i.test(ua)) deviceModel = 'Apple Mac';
