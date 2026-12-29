@@ -1,0 +1,1 @@
+import{t as e}from"./useExtension-BX_6QWmO.js";import{n as t}from"./react-CrM90LCr.js";function n(){return t.getQueryData(e)?.bridge??null}export{n as t};
