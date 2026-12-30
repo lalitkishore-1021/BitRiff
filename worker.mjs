@@ -13,10 +13,287 @@ function corsHeadersFor(request) {
       : 'https://bit.rifff.workers.dev';
   return {
     'Access-Control-Allow-Origin': allowed,
+    'Access-Control-Allow-Credentials': 'true',
     'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Key',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Key, X-BitRiff-Session',
+    'Access-Control-Expose-Headers': 'X-BitRiff-Session',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
+  };
+}
+
+const YT_TV_CLIENT_ID = '861556708454-d6dlm3lh05idd8npek18k6be8ba3oc68.apps.googleusercontent.com';
+const YT_TV_CLIENT_SECRET = 'SboVhoG9s0rNafixCSGGKXAT';
+
+function parseCookiesMap(cookieHeader) {
+  const out = {};
+  for (const part of String(cookieHeader || '').split(';')) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) continue;
+    const k = part.slice(0, eq).trim();
+    const v = part.slice(eq + 1).trim();
+    if (k) out[k] = v;
+  }
+  return out;
+}
+
+function getBcSid(request, create = false) {
+  const hdrSid = (request.headers.get('X-BitRiff-Session') || '').trim();
+  if (/^[A-Za-z0-9_-]{16,80}$/.test(hdrSid)) return { sid: hdrSid, created: false };
+  const cookies = parseCookiesMap(request.headers.get('Cookie') || '');
+  const cookieSid = decodeURIComponent(cookies.bitriff_bc_sid || '').trim();
+  if (/^[A-Za-z0-9_-]{16,80}$/.test(cookieSid)) return { sid: cookieSid, created: false };
+  if (!create) return { sid: '', created: false };
+  return { sid: crypto.randomUUID(), created: true };
+}
+
+function attachBcSid(headersObj, sid, requestUrl) {
+  const h = new Headers(headersObj);
+  if (sid) {
+    h.set('X-BitRiff-Session', sid);
+    const sec = requestUrl.protocol === 'https:' ? '; Secure' : '';
+    h.append('Set-Cookie', `bitriff_bc_sid=${encodeURIComponent(sid)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${sec}`);
+  }
+  return h;
+}
+
+function parseIsoDurationSec(iso) {
+  const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i.exec(String(iso || ''));
+  if (!m) return null;
+  const h = Number(m[1] || 0);
+  const min = Number(m[2] || 0);
+  const s = Number(m[3] || 0);
+  const total = h * 3600 + min * 60 + s;
+  return total > 0 ? total : null;
+}
+
+function cleanChannelArtist(name) {
+  return String(name || '').replace(/\s+-\s+Topic$/i, '').trim() || 'Unknown Artist';
+}
+
+function pickThumbUrl(thumbs) {
+  if (!thumbs || typeof thumbs !== 'object') return null;
+  return thumbs.maxres?.url || thumbs.high?.url || thumbs.medium?.url || thumbs.standard?.url || thumbs.default?.url || null;
+}
+
+function extractCookieHeader(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) return '';
+  const m = text.match(/(?:^|\n|-H\s+['"]?|--cookie\s+['"]?)(?:cookie:\s*)([^'"\r\n]+)/i);
+  if (m && m[1] && m[1].includes('=')) return m[1].trim();
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  for (const line of lines) {
+    if (/^cookie:\s*/i.test(line)) return line.replace(/^cookie:\s*/i, '').trim();
+  }
+  return text.includes('=') ? text : '';
+}
+
+async function sapisidHash(sapisid, origin = 'https://music.youtube.com') {
+  const ts = Math.floor(Date.now() / 1000);
+  const data = new TextEncoder().encode(`${ts} ${sapisid} ${origin}`);
+  const digest = await crypto.subtle.digest('SHA-1', data);
+  const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `SAPISIDHASH ${ts}_${hex}`;
+}
+
+function findRenderers(root, key, out = []) {
+  if (Array.isArray(root)) {
+    for (const item of root) findRenderers(item, key, out);
+  } else if (root && typeof root === 'object') {
+    for (const [k, v] of Object.entries(root)) {
+      if (k === key && v && typeof v === 'object' && !Array.isArray(v)) out.push(v);
+      else findRenderers(v, key, out);
+    }
+  }
+  return out;
+}
+
+function runsTextValue(node) {
+  if (!node || typeof node !== 'object') return '';
+  if (Array.isArray(node.runs)) return node.runs.map((r) => r?.text || '').join('');
+  return String(node.simpleText || '');
+}
+
+async function readYtCookieAccount(cookieStr) {
+  const cmap = parseCookiesMap(cookieStr);
+  const secret = cmap.__Secure_3PAPISID || cmap['__Secure-3PAPISID'] || cmap.SAPISID || cmap['__Secure-1PAPISID'] || '';
+  if (!secret) return null;
+  const auth = await sapisidHash(secret, 'https://music.youtube.com');
+  const res = await fetch('https://music.youtube.com/youtubei/v1/account/account_menu?alt=json&prettyPrint=false', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: cookieStr,
+      Authorization: auth,
+      'X-Origin': 'https://music.youtube.com',
+      Origin: 'https://music.youtube.com',
+      Referer: 'https://music.youtube.com/',
+      'X-Goog-AuthUser': '0',
+      'X-Youtube-Client-Name': '67',
+      'X-Youtube-Client-Version': '1.20260401.01.00',
+    },
+    body: JSON.stringify({
+      context: { client: { clientName: 'WEB_REMIX', clientVersion: '1.20260401.01.00', hl: 'en', gl: 'IN' }, user: {} },
+    }),
+  });
+  if (!res.ok) return null;
+  const json = await res.json().catch(() => null);
+  const headers = findRenderers(json, 'activeAccountHeaderRenderer');
+  if (!headers.length) return null;
+  const h = headers[0];
+  const name = runsTextValue(h.accountName) || 'YouTube Music';
+  const email = runsTextValue(h.email) || null;
+  const handle = runsTextValue(h.channelHandle) || email || null;
+  const thumbs = h.accountPhoto?.thumbnails || [];
+  const avatarUrl = thumbs.length ? thumbs[thumbs.length - 1].url : null;
+  return {
+    accountId: 'cookie-0',
+    authUser: '0',
+    name,
+    email,
+    avatarUrl,
+    channels: [{ id: '0:own', name, handle, avatarUrl, brand: false }],
+  };
+}
+
+async function readYtOAuthAccount(accessToken) {
+  let name = null;
+  let email = null;
+  let handle = null;
+  let avatarUrl = null;
+  const hdrs = { Authorization: `Bearer ${accessToken}` };
+
+  const [uiRes, chRes] = await Promise.all([
+    fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: hdrs }).catch(() => null),
+    fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', { headers: hdrs }).catch(() => null),
+  ]);
+
+  if (uiRes && uiRes.ok) {
+    const uj = await uiRes.json().catch(() => ({}));
+    name = uj.name || uj.given_name || name;
+    email = uj.email || email;
+    avatarUrl = uj.picture || avatarUrl;
+  }
+
+  if (chRes && chRes.ok) {
+    const cj = await chRes.json().catch(() => ({}));
+    const item = Array.isArray(cj.items) ? cj.items[0] : null;
+    if (item?.snippet) {
+      name = item.snippet.title || name || 'YouTube Music';
+      handle = item.snippet.customUrl || handle;
+      avatarUrl = pickThumbUrl(item.snippet.thumbnails) || avatarUrl;
+    }
+  }
+
+  const displayName = name || (email && email.includes('@') ? email.split('@')[0] : null) || 'YouTube Music';
+  return {
+    accountId: 'oauth',
+    authUser: '0',
+    name: displayName,
+    email: email || null,
+    avatarUrl: avatarUrl || null,
+    channels: [{ id: 'oauth:own', name: displayName, handle: handle || email || null, avatarUrl: avatarUrl || null, brand: false }],
+  };
+}
+
+async function getBcSession(stub, sid) {
+  if (!sid) return null;
+  const res = await stub.fetch(`https://analytics.internal/bc/session?sid=${encodeURIComponent(sid)}`);
+  if (!res.ok) return null;
+  const data = await res.json().catch(() => null);
+  return data?.session || null;
+}
+
+async function saveBcSession(stub, sid, fields) {
+  if (!sid) return;
+  await stub.fetch('https://analytics.internal/bc/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sid, ...fields }),
+  });
+}
+
+async function ensureValidOAuthToken(stub, sid, sess) {
+  if (!sess?.yt_oauth) return null;
+  let tok = null;
+  try { tok = JSON.parse(sess.yt_oauth); } catch { return null; }
+  if (!tok?.access_token) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (tok.expires_at && nowSec < Number(tok.expires_at) - 90) return tok;
+  if (!tok.refresh_token) return tok;
+  try {
+    const r = await fetch('https://www.youtube.com/o/oauth2/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_id: tok.client_id || YT_TV_CLIENT_ID,
+        client_secret: tok.client_secret || YT_TV_CLIENT_SECRET,
+        refresh_token: tok.refresh_token,
+        grant_type: 'refresh_token',
+      }),
+    });
+    const rj = await r.json().catch(() => ({}));
+    if (rj.access_token) {
+      tok = {
+        ...tok,
+        access_token: rj.access_token,
+        expires_at: nowSec + Number(rj.expires_in || 3500),
+      };
+      await saveBcSession(stub, sid, { yt_oauth: JSON.stringify(tok) });
+    }
+  } catch {}
+  return tok;
+}
+
+async function buildYtAuthState(stub, sid, refresh = false) {
+  const sess = await getBcSession(stub, sid);
+  const hasCookie = Boolean(sess?.yt_cookie);
+  const oauthTok = !hasCookie ? await ensureValidOAuthToken(stub, sid, sess) : null;
+  const hasOAuth = Boolean(oauthTok?.access_token);
+  const connected = sess ? Number(sess.yt_connected ?? 1) === 1 : true;
+
+  if (!hasCookie && !hasOAuth) {
+    return { browserSignedIn: false, connected, signedIn: false, accounts: [], active: null, problem: null };
+  }
+  if (!connected) {
+    return { browserSignedIn: true, connected: false, signedIn: false, accounts: [], active: null, problem: null };
+  }
+
+  let accounts = [];
+  let problem = null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!refresh && sess?.account_cache && nowSec - Number(sess.account_cached_at || 0) < 600) {
+    try { accounts = JSON.parse(sess.account_cache) || []; } catch { accounts = []; }
+  }
+
+  if (!accounts.length) {
+    if (hasCookie) {
+      const acc = await readYtCookieAccount(sess.yt_cookie).catch(() => null);
+      if (acc) accounts = [acc];
+      else problem = 'Cookie session expired';
+    } else if (hasOAuth) {
+      const acc = await readYtOAuthAccount(oauthTok.access_token).catch(() => null);
+      if (acc) accounts = [acc];
+      else problem = 'Could not read Google account';
+    }
+    if (accounts.length) {
+      await saveBcSession(stub, sid, { account_cache: JSON.stringify(accounts), account_cached_at: nowSec });
+    }
+  }
+
+  const allChannels = accounts.flatMap((a) => a.channels || []);
+  const selectedId = sess?.yt_selected_channel || '';
+  const activeCh = allChannels.find((c) => c.id === selectedId) || allChannels[0] || null;
+  const activeAcc = activeCh ? accounts.find((a) => (a.channels || []).some((c) => c.id === activeCh.id)) : null;
+
+  return {
+    browserSignedIn: true,
+    connected: true,
+    signedIn: Boolean(activeCh),
+    authMode: hasCookie ? 'cookie' : 'oauth',
+    accounts,
+    active: activeCh ? { ...activeCh, authUser: activeAcc?.authUser || '0' } : null,
+    problem: activeCh ? null : problem,
   };
 }
 
@@ -185,6 +462,18 @@ export class SiteAnalytics extends DurableObject {
         // Column already exists on fresh tables
       }
       this.ctx.storage.sql.exec('CREATE INDEX IF NOT EXISTS idx_visits_app_install ON visits(app_install_id);');
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS bc_sessions (
+          sid TEXT PRIMARY KEY,
+          yt_oauth TEXT NOT NULL DEFAULT '',
+          yt_cookie TEXT NOT NULL DEFAULT '',
+          yt_connected INTEGER NOT NULL DEFAULT 1,
+          yt_selected_channel TEXT NOT NULL DEFAULT '',
+          account_cache TEXT NOT NULL DEFAULT '',
+          account_cached_at INTEGER NOT NULL DEFAULT 0,
+          updated_at TEXT NOT NULL DEFAULT ''
+        );
+      `);
       this.mergeDuplicateVisitors();
     });
   }
@@ -587,6 +876,48 @@ export class SiteAnalytics extends DurableObject {
       return Response.json({ ok: true, cleared: true });
     }
 
+    if (url.pathname === '/bc/session' && request.method === 'GET') {
+      const sid = (url.searchParams.get('sid') || '').trim();
+      if (!sid) return Response.json({ ok: true, session: null });
+      const row = [...sql.exec('SELECT * FROM bc_sessions WHERE sid = ? LIMIT 1', sid)][0] || null;
+      return Response.json({ ok: true, session: row });
+    }
+
+    if (url.pathname === '/bc/session' && request.method === 'POST') {
+      const body = await request.json().catch(() => ({}));
+      const sid = String(body.sid || '').trim();
+      if (!sid) return Response.json({ ok: false, error: 'Missing sid' }, { status: 400 });
+      const now = new Date().toISOString();
+      const existing = [...sql.exec('SELECT * FROM bc_sessions WHERE sid = ? LIMIT 1', sid)][0] || null;
+      const yt_oauth = body.yt_oauth !== undefined ? String(body.yt_oauth || '') : (existing?.yt_oauth || '');
+      const yt_cookie = body.yt_cookie !== undefined ? String(body.yt_cookie || '') : (existing?.yt_cookie || '');
+      const yt_connected = body.yt_connected !== undefined ? (body.yt_connected ? 1 : 0) : Number(existing?.yt_connected ?? 1);
+      const yt_selected_channel = body.yt_selected_channel !== undefined ? String(body.yt_selected_channel || '') : (existing?.yt_selected_channel || '');
+      const account_cache = body.account_cache !== undefined ? String(body.account_cache || '') : (existing?.account_cache || '');
+      const account_cached_at = body.account_cached_at !== undefined ? Number(body.account_cached_at || 0) : Number(existing?.account_cached_at || 0);
+      sql.exec(
+        `INSERT INTO bc_sessions (sid, yt_oauth, yt_cookie, yt_connected, yt_selected_channel, account_cache, account_cached_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(sid) DO UPDATE SET
+           yt_oauth = excluded.yt_oauth,
+           yt_cookie = excluded.yt_cookie,
+           yt_connected = excluded.yt_connected,
+           yt_selected_channel = excluded.yt_selected_channel,
+           account_cache = excluded.account_cache,
+           account_cached_at = excluded.account_cached_at,
+           updated_at = excluded.updated_at`,
+        sid,
+        yt_oauth,
+        yt_cookie,
+        yt_connected,
+        yt_selected_channel,
+        account_cache,
+        account_cached_at,
+        now,
+      );
+      return Response.json({ ok: true });
+    }
+
     return new Response('Not found', { status: 404 });
   }
 }
@@ -691,6 +1022,309 @@ export default {
       }
 
       return Response.json({ ok: false, error: 'Unknown endpoint' }, { status: 404, headers: cors });
+    }
+
+    if (url.pathname.startsWith('/api/bc/')) {
+      if (request.method === 'OPTIONS') {
+        return new Response(null, { status: 204, headers: cors });
+      }
+      const doId = env.ANALYTICS.idFromName('bitriff-global');
+      const stub = env.ANALYTICS.get(doId);
+      const replyBc = (payload, sidToAttach = '', status = 200) => {
+        const hdrs = attachBcSid(
+          { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors },
+          sidToAttach,
+          url,
+        );
+        return new Response(JSON.stringify(payload), { status, headers: hdrs });
+      };
+
+      if (url.pathname === '/api/bc/auth/yt/web_login/start' && request.method === 'POST') {
+        const { sid } = getBcSid(request, false);
+        return replyBc({ ok: false, supported: false, mode: 'device_oauth' }, sid);
+      }
+
+      if (url.pathname === '/api/bc/auth/yt/web_login/cancel' && request.method === 'POST') {
+        return replyBc({ ok: true });
+      }
+
+      if (url.pathname === '/api/bc/auth/yt/device/start' && request.method === 'POST') {
+        const { sid } = getBcSid(request, true);
+        try {
+          const r = await fetch('https://www.youtube.com/o/oauth2/device/code', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              client_id: YT_TV_CLIENT_ID,
+              scope: 'http://gdata.youtube.com https://www.googleapis.com/auth/youtube-paid-content https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email',
+              device_id: sid,
+              device_model: 'ytlr::',
+            }),
+          });
+          const rj = await r.json().catch(() => ({}));
+          if (!r.ok || !rj.device_code || !rj.user_code) {
+            return replyBc({ ok: false, error: rj.error_description || `Google HTTP ${r.status}` }, sid, 502);
+          }
+          const verificationUrl = rj.verification_url || 'https://www.google.com/device';
+          const verificationUrlComplete = `${verificationUrl}?user_code=${encodeURIComponent(rj.user_code)}`;
+          return replyBc({ ok: true, ...rj, verification_url: verificationUrl, verification_url_complete: verificationUrlComplete }, sid);
+        } catch (err) {
+          return replyBc({ ok: false, error: err instanceof Error ? err.message : 'Network error' }, sid, 502);
+        }
+      }
+
+      if (url.pathname === '/api/bc/auth/yt/device/poll' && request.method === 'POST') {
+        const { sid } = getBcSid(request, true);
+        const body = await request.json().catch(() => ({}));
+        const deviceCode = String(body.device_code || '').trim();
+        if (!deviceCode) return replyBc({ ok: false, error: 'Missing device_code' }, sid, 400);
+        try {
+          const r = await fetch('https://www.youtube.com/o/oauth2/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              client_id: YT_TV_CLIENT_ID,
+              client_secret: YT_TV_CLIENT_SECRET,
+              code: deviceCode,
+              grant_type: 'http://oauth.net/grant_type/device/1.0',
+            }),
+          });
+          const rj = await r.json().catch(() => ({}));
+          if (rj.error) {
+            if (rj.error === 'authorization_pending' || rj.error === 'slow_down') {
+              return replyBc({ ok: false, pending: true, error: rj.error }, sid);
+            }
+            return replyBc({ ok: false, pending: false, error: rj.error_description || rj.error }, sid);
+          }
+          if (!rj.access_token) {
+            return replyBc({ ok: false, pending: false, error: 'Missing access token' }, sid);
+          }
+          const nowSec = Math.floor(Date.now() / 1000);
+          const tok = {
+            access_token: rj.access_token,
+            refresh_token: rj.refresh_token || '',
+            expires_at: nowSec + Number(rj.expires_in || 3500),
+            client_id: YT_TV_CLIENT_ID,
+            client_secret: YT_TV_CLIENT_SECRET,
+          };
+          await saveBcSession(stub, sid, {
+            yt_oauth: JSON.stringify(tok),
+            yt_cookie: '',
+            yt_connected: true,
+            yt_selected_channel: 'oauth:own',
+            account_cache: '',
+            account_cached_at: 0,
+          });
+          const state = await buildYtAuthState(stub, sid, true);
+          return replyBc({ ok: true, state }, sid);
+        } catch (err) {
+          return replyBc({ ok: false, error: err instanceof Error ? err.message : 'Network error' }, sid, 502);
+        }
+      }
+
+      if (url.pathname === '/api/bc/auth/yt/state') {
+        const { sid } = getBcSid(request, false);
+        const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+        if (!sid) {
+          return replyBc({ browserSignedIn: false, connected: true, signedIn: false, accounts: [], active: null, problem: null });
+        }
+        const state = await buildYtAuthState(stub, sid, Boolean(body.refresh));
+        return replyBc(state, sid);
+      }
+
+      if (url.pathname === '/api/bc/auth/yt/connect' && request.method === 'POST') {
+        const { sid } = getBcSid(request, true);
+        const body = await request.json().catch(() => ({}));
+        const cookieStr = extractCookieHeader(body.cookie || '');
+        if (!cookieStr) return replyBc({ ok: false, error: 'Paste a valid music.youtube.com Cookie header or Copy as cURL.' }, sid, 400);
+        const acc = await readYtCookieAccount(cookieStr).catch(() => null);
+        if (!acc) return replyBc({ ok: false, error: 'Could not verify that YouTube Music Cookie.' }, sid, 400);
+        await saveBcSession(stub, sid, {
+          yt_cookie: cookieStr,
+          yt_oauth: '',
+          yt_connected: true,
+          yt_selected_channel: '0:own',
+          account_cache: JSON.stringify([acc]),
+          account_cached_at: Math.floor(Date.now() / 1000),
+        });
+        const state = await buildYtAuthState(stub, sid, false);
+        return replyBc({ ok: true, state }, sid);
+      }
+
+      if (url.pathname === '/api/bc/auth/yt/select_channel' && request.method === 'POST') {
+        const { sid } = getBcSid(request, true);
+        const body = await request.json().catch(() => ({}));
+        await saveBcSession(stub, sid, { yt_selected_channel: String(body.channelId || '') });
+        const state = await buildYtAuthState(stub, sid, false);
+        return replyBc(state, sid);
+      }
+
+      if (url.pathname === '/api/bc/auth/yt/connected' && request.method === 'POST') {
+        const { sid } = getBcSid(request, true);
+        const body = await request.json().catch(() => ({}));
+        const connected = Boolean(body.connected);
+        await saveBcSession(stub, sid, { yt_connected: connected });
+        const state = await buildYtAuthState(stub, sid, connected);
+        return replyBc(state, sid);
+      }
+
+      if ((url.pathname === '/api/bc/auth/yt/remove_account' || url.pathname === '/api/bc/auth/yt/disconnect') && request.method === 'POST') {
+        const { sid } = getBcSid(request, false);
+        if (sid) {
+          await saveBcSession(stub, sid, {
+            yt_oauth: '',
+            yt_cookie: '',
+            yt_connected: true,
+            yt_selected_channel: '',
+            account_cache: '',
+            account_cached_at: 0,
+          });
+        }
+        const state = sid
+          ? await buildYtAuthState(stub, sid, true)
+          : { browserSignedIn: false, connected: true, signedIn: false, accounts: [], active: null, problem: null };
+        return replyBc(url.pathname.endsWith('/disconnect') ? state : { ok: true, state }, sid);
+      }
+
+      if (url.pathname === '/api/bc/auth/yt/oauth_library' && request.method === 'GET') {
+        const { sid } = getBcSid(request, false);
+        const sess = await getBcSession(stub, sid);
+        const tok = await ensureValidOAuthToken(stub, sid, sess);
+        if (!tok?.access_token) return replyBc({ ok: false, playlists: [], liked: [] }, sid);
+        const hdrs = { Authorization: `Bearer ${tok.access_token}` };
+        const [plRes, lkRes] = await Promise.all([
+          fetch('https://www.googleapis.com/youtube/v3/playlists?part=snippet,contentDetails&mine=true&maxResults=50', { headers: hdrs }).catch(() => null),
+          fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&myRating=like&maxResults=50', { headers: hdrs }).catch(() => null),
+        ]);
+        const playlists = [];
+        const liked = [];
+        if (plRes && plRes.ok) {
+          const pj = await plRes.json().catch(() => ({}));
+          for (const it of pj.items || []) {
+            const sn = it.snippet || {};
+            const count = Number(it.contentDetails?.itemCount || 0);
+            playlists.push({
+              id: it.id,
+              title: sn.title || 'Playlist',
+              subtitle: `Playlist • ${count} ${count === 1 ? 'track' : 'tracks'}`,
+              thumbnailUrl: pickThumbUrl(sn.thumbnails),
+              author: sn.channelTitle || null,
+            });
+          }
+        }
+        if (lkRes && lkRes.ok) {
+          const lj = await lkRes.json().catch(() => ({}));
+          for (const it of lj.items || []) {
+            const sn = it.snippet || {};
+            liked.push({
+              videoId: it.id,
+              title: sn.title || 'Track',
+              artist: cleanChannelArtist(sn.channelTitle),
+              durationSec: parseIsoDurationSec(it.contentDetails?.duration),
+              thumbnailUrl: pickThumbUrl(sn.thumbnails),
+            });
+          }
+        }
+        return replyBc({ ok: true, playlists, liked }, sid);
+      }
+
+      if (url.pathname === '/api/bc/auth/yt/oauth_playlist' && request.method === 'GET') {
+        const { sid } = getBcSid(request, false);
+        const sess = await getBcSession(stub, sid);
+        const tok = await ensureValidOAuthToken(stub, sid, sess);
+        if (!tok?.access_token) return replyBc({ ok: false, error: 'Not signed in' }, sid, 401);
+        const hdrs = { Authorization: `Bearer ${tok.access_token}` };
+        const rawId = (url.searchParams.get('id') || '').trim();
+        if (!rawId) return replyBc({ ok: false, error: 'Missing id' }, sid, 400);
+
+        if (rawId === 'VLLM' || rawId === 'LM') {
+          const r = await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&myRating=like&maxResults=50', { headers: hdrs }).catch(() => null);
+          const lj = r && r.ok ? await r.json().catch(() => ({})) : {};
+          const tracks = (lj.items || []).map((it) => {
+            const sn = it.snippet || {};
+            return {
+              videoId: it.id,
+              title: sn.title || 'Track',
+              artist: cleanChannelArtist(sn.channelTitle),
+              channelId: sn.channelId || null,
+              durationSec: parseIsoDurationSec(it.contentDetails?.duration),
+              thumbnailUrl: pickThumbUrl(sn.thumbnails),
+            };
+          });
+          return replyBc({
+            ok: true,
+            id: 'VLLM',
+            title: 'Liked Music',
+            subtitle: 'Playlist • Your Liked Music',
+            meta: `${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}`,
+            thumbnail: tracks[0]?.thumbnailUrl || null,
+            tracks,
+          }, sid);
+        }
+
+        const plId = rawId.replace(/^VL/, '');
+        const [metaRes, itemsRes] = await Promise.all([
+          fetch(`https://www.googleapis.com/youtube/v3/playlists?part=snippet,contentDetails&id=${encodeURIComponent(plId)}`, { headers: hdrs }).catch(() => null),
+          fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&maxResults=50&playlistId=${encodeURIComponent(plId)}`, { headers: hdrs }).catch(() => null),
+        ]);
+        const metaJson = metaRes && metaRes.ok ? await metaRes.json().catch(() => ({})) : {};
+        const itemsJson = itemsRes && itemsRes.ok ? await itemsRes.json().catch(() => ({})) : {};
+        const plInfo = Array.isArray(metaJson.items) ? metaJson.items[0] : null;
+        if (!plInfo && !Array.isArray(itemsJson.items)) {
+          return replyBc({ ok: false, error: 'Playlist not accessible' }, sid, 404);
+        }
+        const rawItems = (itemsJson.items || []).filter((it) => it?.snippet?.resourceId?.videoId);
+        const videoIds = rawItems.map((it) => it.snippet.resourceId.videoId).slice(0, 50);
+        const durations = {};
+        if (videoIds.length) {
+          const dRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${encodeURIComponent(videoIds.join(','))}`, { headers: hdrs }).catch(() => null);
+          const dj = dRes && dRes.ok ? await dRes.json().catch(() => ({})) : {};
+          for (const v of dj.items || []) {
+            durations[v.id] = parseIsoDurationSec(v.contentDetails?.duration);
+          }
+        }
+        const tracks = rawItems.map((it) => {
+          const sn = it.snippet || {};
+          const vid = sn.resourceId.videoId;
+          return {
+            videoId: vid,
+            title: sn.title || 'Track',
+            artist: cleanChannelArtist(sn.videoOwnerChannelTitle || sn.channelTitle),
+            channelId: sn.videoOwnerChannelId || null,
+            durationSec: durations[vid] || null,
+            thumbnailUrl: pickThumbUrl(sn.thumbnails),
+          };
+        });
+        const plSn = plInfo?.snippet || {};
+        return replyBc({
+          ok: true,
+          id: rawId.startsWith('VL') ? rawId : `VL${plId}`,
+          title: plSn.title || 'Playlist',
+          subtitle: plSn.channelTitle ? `Playlist • ${plSn.channelTitle}` : 'Playlist',
+          meta: `${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}`,
+          thumbnail: pickThumbUrl(plSn.thumbnails) || tracks[0]?.thumbnailUrl || null,
+          description: plSn.description || null,
+          tracks,
+        }, sid);
+      }
+
+      if (url.pathname === '/api/bc/auth/yt/rate' && request.method === 'POST') {
+        const { sid } = getBcSid(request, false);
+        const sess = await getBcSession(stub, sid);
+        const tok = await ensureValidOAuthToken(stub, sid, sess);
+        if (!tok?.access_token) return replyBc({ ok: false, error: 'Not signed in' }, sid, 401);
+        const body = await request.json().catch(() => ({}));
+        const videoId = String(body.videoId || '').trim();
+        const rating = ['like', 'dislike', 'none'].includes(body.rating) ? body.rating : 'none';
+        if (!videoId) return replyBc({ ok: false, error: 'Missing videoId' }, sid, 400);
+        const r = await fetch(`https://www.googleapis.com/youtube/v3/videos/rate?id=${encodeURIComponent(videoId)}&rating=${rating}`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${tok.access_token}` },
+        }).catch(() => null);
+        return replyBc({ ok: Boolean(r && r.ok) }, sid);
+      }
+
+      return replyBc({ ok: false, error: 'Unknown bc endpoint' }, '', 404);
     }
 
     // Serve byte-range responses for audio/video assets so iOS Safari / AVPlayer can play and seek cleanly
