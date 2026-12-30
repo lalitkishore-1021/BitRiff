@@ -91,7 +91,7 @@
             "name": "Will BitRiff work on an iPhone?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. The download is an Android APK file, which installs on Android phones only."
+              "text": "Yes — BitRiff runs in Safari on iPhone and can be added to your Home Screen like a full-screen app (open bit.rifff.workers.dev/app/ in Safari, tap Share, then Add to Home Screen). Native APK files install on Android phones only."
             }
           },
           {
@@ -1430,6 +1430,51 @@
       margin-top: 26px;
     }
 
+    .platform-alt {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .ios-open-link {
+      color: var(--cream);
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-color: rgba(255, 241, 220, 0.36);
+      text-underline-offset: 4px;
+      transition: color 0.2s ease, text-decoration-color 0.2s ease;
+    }
+
+    .ios-open-link:hover {
+      color: #F4BCC0;
+      text-decoration-color: #F4BCC0;
+    }
+
+    .platform-switch {
+      display: inline-flex;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 999px;
+      background-color: rgba(16, 9, 10, 0.65);
+      border: 1px solid var(--border);
+      margin-bottom: 22px;
+    }
+
+    .platform-tab {
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .platform-tab.is-active {
+      background-color: var(--crimson);
+      color: #FFFFFF;
+    }
+
     /* ==========================================================================
        FAQ Section ("Before you ask")
        ========================================================================== */
@@ -1726,25 +1771,26 @@
       <div class="hero-copy">
         <div class="eyebrow mono">
           <span class="eyebrow-dot" aria-hidden="true"></span>
-          <span>BITRIFF FOR ANDROID · V1.17 APK</span>
+          <span id="hero-eyebrow-text">BITRIFF · ANDROID APK &amp; IPHONE WEB APP</span>
         </div>
 
         <h1 id="hero-title">Press play on your <em>kind of day.</em></h1>
 
         <p class="hero-sub">
-          Play your favorite tracks, watch muted music videos behind them, and follow live synced lyrics in a fast dark player for Android.
+          Play your favorite tracks, watch muted music videos behind them, and follow live synced lyrics in a fast dark player for Android &amp; iPhone.
         </p>
 
         <div class="hero-cta-wrap">
-          <a class="btn-download dl" href="BitRiff.apk">
+          <a class="btn-download dl" id="hero-primary-btn" href="BitRiff.apk">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
               <polyline points="7 10 12 15 17 10"/>
               <line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
-            <span>Download for Android</span>
+            <span id="hero-primary-label">Download for Android</span>
           </a>
-          <small class="apk-meta mono size">BitRiff v1.17 · Android APK · Direct install</small>
+          <small class="apk-meta mono size" id="hero-apk-meta">BitRiff v1.17 · Android APK · Direct install</small>
+          <p class="platform-alt" id="hero-platform-alt">On iPhone? <a href="./app/?static=1" class="ios-open-link">Open BitRiff Web App →</a></p>
         </div>
       </div>
 
@@ -1789,11 +1835,16 @@
   <section class="install-section" id="install">
     <div class="wrap">
       <div class="section-head">
-        <span class="mono">Direct Android Install</span>
+        <span class="mono" id="install-kicker">Android APK &amp; iPhone Web App</span>
         <h2>Three steps and you’re listening</h2>
       </div>
 
-      <div class="install-layout">
+      <div class="platform-switch" role="tablist" aria-label="Choose your platform">
+        <button type="button" class="platform-tab is-active" id="tab-android" role="tab" aria-selected="true" aria-controls="panel-android">Android APK</button>
+        <button type="button" class="platform-tab" id="tab-ios" role="tab" aria-selected="false" aria-controls="panel-ios">iPhone (Safari)</button>
+      </div>
+
+      <div class="install-layout" id="panel-android" role="tabpanel" aria-labelledby="tab-android">
         <div class="steps-stack">
           <article class="step-card">
             <span class="step-num">01</span>
@@ -1819,6 +1870,33 @@
             <span>Download BitRiff</span>
           </a>
           <button type="button" class="text-action" id="copy">Copy page link</button>
+        </div>
+      </div>
+
+      <div class="install-layout" id="panel-ios" role="tabpanel" aria-labelledby="tab-ios" hidden>
+        <div class="steps-stack">
+          <article class="step-card">
+            <span class="step-num">01</span>
+            <p>Tap <b>Open BitRiff Web App</b> below in <b>Safari</b> on your iPhone.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">02</span>
+            <p>Tap Safari’s <b>Share</b> icon (the square with an up arrow).</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">03</span>
+            <p>Tap <b>Add to Home Screen</b> → <b>Add</b> to run BitRiff full-screen like an app.</p>
+          </article>
+        </div>
+
+        <div class="install-actions">
+          <a class="btn-download" href="./app/?static=1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4"/>
+            </svg>
+            <span>Open BitRiff Web App</span>
+          </a>
+          <button type="button" class="text-action" id="copy-ios">Copy Web App link</button>
         </div>
       </div>
     </div>
@@ -1852,7 +1930,7 @@
           </button>
           <div class="faq-panel">
             <div class="faq-panel-inner">
-              <p>No. The download is an APK, which installs on Android phones only.</p>
+              <p>Yes. Native APK files install on Android phones only, so on iPhone BitRiff runs through Safari as an installable Web App — open it in Safari and tap Share → Add to Home Screen to launch the player full-screen with muted music videos and synced lyrics.</p>
             </div>
           </div>
         </div>
@@ -1889,7 +1967,7 @@
     <div class="wrap footer-inner">
       <div class="footer-brand">
         <span class="tile" aria-hidden="true">Br</span>
-        <span>BitRiff for Android — built for late-night listening.</span>
+        <span>BitRiff — built for late-night listening on Android &amp; iPhone.</span>
       </div>
       <div class="footer-right">
         <a id="src" class="footer-src" href="https://github.com/lalitkishore-1021/BitRiff" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
@@ -2309,6 +2387,7 @@
 
       $$('.dl').forEach((link) => {
         link.addEventListener('click', (e) => {
+          if (!link.classList.contains('dl')) return;
           pluckString(500, 52);
           const storedName = (() => {
             try { return (localStorage.getItem('bitriff:visitor_name') || readSiteCookie('bitriff_vname') || '').trim(); } catch { return ''; }
@@ -2924,8 +3003,8 @@
           const frame = document.createElement('iframe');
           frame.id = 'live-app-iframe';
           frame.src = isLocalHost
-            ? '/home?embed=1&v=11&song=Never+Left+Shubh'
-            : './app/?embed=1&static=1&v=11&song=Never+Left+Shubh';
+            ? '/home?embed=1&v=12&song=Never+Left+Shubh'
+            : './app/?embed=1&static=1&v=12&song=Never+Left+Shubh';
           frame.title = 'BitRiff Live App';
           frame.setAttribute('allow', 'autoplay; encrypted-media');
           frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:29;background:#000;';
@@ -3058,6 +3137,71 @@
       const vinylAudio = new Audio('website-assets/vinyl-track.mp3');
       vinylAudio.loop = true;
       vinylAudio.preload = 'metadata';
+      vinylAudio.setAttribute('playsinline', '');
+      vinylAudio.setAttribute('webkit-playsinline', '');
+
+      /* ===== iPhone / iOS Safari Web App adaptation + platform install tabs ===== */
+      const isIOS = /iP(hone|ad|pod)/i.test(navigator.userAgent)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const tabAndroid = $('#tab-android');
+      const tabIos = $('#tab-ios');
+      const panelAndroid = $('#panel-android');
+      const panelIos = $('#panel-ios');
+      function selectInstallPlatform(platform) {
+        const useIos = platform === 'ios';
+        tabAndroid?.classList.toggle('is-active', !useIos);
+        tabAndroid?.setAttribute('aria-selected', String(!useIos));
+        tabIos?.classList.toggle('is-active', useIos);
+        tabIos?.setAttribute('aria-selected', String(useIos));
+        if (panelAndroid) panelAndroid.hidden = useIos;
+        if (panelIos) panelIos.hidden = !useIos;
+      }
+      tabAndroid?.addEventListener('click', () => selectInstallPlatform('android'));
+      tabIos?.addEventListener('click', () => selectInstallPlatform('ios'));
+      $('#copy-ios')?.addEventListener('click', () => {
+        const webAppUrl = new URL('./app/?static=1', location.href).href;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(webAppUrl).catch(() => {});
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = webAppUrl;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          say('BitRiff iPhone Web App link copied.');
+        } catch {
+          say('Open ' + webAppUrl + ' in Safari.');
+        }
+      });
+      if (isIOS) {
+        selectInstallPlatform('ios');
+        const heroEyebrow = $('#hero-eyebrow-text');
+        const heroBtn = $('#hero-primary-btn');
+        const heroAlt = $('#hero-platform-alt');
+        const heroMeta = $('#hero-apk-meta');
+        if (heroEyebrow) heroEyebrow.textContent = 'BITRIFF FOR IPHONE · SAFARI WEB APP';
+        if (heroBtn) {
+          heroBtn.classList.remove('dl');
+          heroBtn.removeAttribute('download');
+          heroBtn.href = './app/?static=1';
+          const svg = heroBtn.querySelector('svg');
+          if (svg) svg.innerHTML = '<polygon points="6 4 20 12 6 20 6 4"/>';
+          const lbl = $('#hero-primary-label');
+          if (lbl) lbl.textContent = 'Open BitRiff on iPhone';
+        }
+        if (heroMeta) {
+          heroMeta.classList.remove('size');
+          heroMeta.textContent = 'iPhone Web App · Works in Safari & Home Screen';
+        }
+        if (heroAlt) {
+          heroAlt.innerHTML = 'Want it as a Home Screen app? <a href="#install" class="ios-open-link">See 3-step guide ↓</a>';
+        }
+      }
 
       let vinylPlaying = false;
       let angle = 0, speed = 0, last = 0, spinRaf = null;

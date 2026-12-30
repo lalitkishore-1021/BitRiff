@@ -693,6 +693,86 @@ export default {
       return Response.json({ ok: false, error: 'Unknown endpoint' }, { status: 404, headers: cors });
     }
 
+    // Serve byte-range responses for audio/video assets so iOS Safari / AVPlayer can play and seek cleanly
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      const pathLower = url.pathname.toLowerCase();
+      const mediaMime = pathLower.endsWith('.m4a')
+        ? 'audio/mp4'
+        : pathLower.endsWith('.mp4')
+          ? 'video/mp4'
+          : pathLower.endsWith('.mp3')
+            ? 'audio/mpeg'
+            : pathLower.endsWith('.ts')
+              ? 'video/mp2t'
+              : pathLower.endsWith('.webm')
+                ? 'video/webm'
+                : pathLower.endsWith('.m3u8')
+                  ? 'application/vnd.apple.mpegurl'
+                  : '';
+
+      if (mediaMime) {
+        const rangeHeader = request.headers.get('Range');
+        if (rangeHeader && /^bytes=/i.test(rangeHeader) && request.method === 'GET') {
+          const fullRes = await env.ASSETS.fetch(new Request(request.url, { method: 'GET' }));
+          if (fullRes.ok) {
+            const buf = await fullRes.arrayBuffer();
+            const total = buf.byteLength;
+            const match = /^bytes=(\d*)-(\d*)/i.exec(rangeHeader.trim());
+            let start = 0;
+            let end = total - 1;
+            let valid = Boolean(match) && total > 0;
+            if (valid && match) {
+              const rawStart = match[1];
+              const rawEnd = match[2];
+              if (rawStart === '' && rawEnd === '') {
+                valid = false;
+              } else if (rawStart === '') {
+                const suffixLen = Number(rawEnd);
+                if (!Number.isFinite(suffixLen) || suffixLen <= 0) valid = false;
+                start = Math.max(0, total - suffixLen);
+                end = total - 1;
+              } else {
+                start = Number(rawStart);
+                end = rawEnd === '' ? total - 1 : Math.min(total - 1, Number(rawEnd));
+                if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= total || start > end) {
+                  valid = false;
+                }
+              }
+            }
+
+            if (!valid) {
+              const headers416 = new Headers(fullRes.headers);
+              headers416.set('Content-Range', `bytes */${total}`);
+              headers416.set('Accept-Ranges', 'bytes');
+              return new Response(null, { status: 416, headers: headers416 });
+            }
+
+            const chunk = buf.slice(start, end + 1);
+            const headers206 = new Headers(fullRes.headers);
+            headers206.set('Content-Type', headers206.get('Content-Type') || mediaMime);
+            headers206.set('Accept-Ranges', 'bytes');
+            headers206.set('Content-Range', `bytes ${start}-${end}/${total}`);
+            headers206.set('Content-Length', String(chunk.byteLength));
+            return new Response(chunk, { status: 206, headers: headers206 });
+          }
+          return fullRes;
+        }
+
+        const assetRes = await env.ASSETS.fetch(request);
+        if (assetRes.ok) {
+          const headers = new Headers(assetRes.headers);
+          headers.set('Accept-Ranges', 'bytes');
+          if (!headers.get('Content-Type')) headers.set('Content-Type', mediaMime);
+          return new Response(assetRes.body, {
+            status: assetRes.status,
+            statusText: assetRes.statusText,
+            headers,
+          });
+        }
+        return assetRes;
+      }
+    }
+
     return env.ASSETS.fetch(request);
   },
 };
