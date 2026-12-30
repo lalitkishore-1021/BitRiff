@@ -749,6 +749,7 @@ export default {
 
             const chunk = buf.slice(start, end + 1);
             const headers206 = new Headers(fullRes.headers);
+            headers206.delete('content-encoding');
             headers206.set('Content-Type', headers206.get('Content-Type') || mediaMime);
             headers206.set('Accept-Ranges', 'bytes');
             headers206.set('Content-Range', `bytes ${start}-${end}/${total}`);
